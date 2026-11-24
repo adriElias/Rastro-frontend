@@ -1,10 +1,18 @@
 import { cleanup, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { LostReportPage } from "@/pages/LostReportPage";
 
+vi.mock("@/components/reports/LocationMapPicker", () => ({
+  LocationMapPicker: () => (
+    <div role="region" aria-label="Lost report location map" />
+  ),
+}));
+
 function renderPage() {
+  vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
   return render(
     <AuthContext.Provider
       value={{
@@ -22,6 +30,7 @@ function renderPage() {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
 });
 
 describe("LostReportPage", () => {
@@ -58,6 +67,7 @@ describe("LostReportPage", () => {
     expect(content.getByRole("textbox", { name: "Description" })).toBeInTheDocument();
     expect(content.getByLabelText("Date lost")).toBeInTheDocument();
     expect(content.getByLabelText(/approx\. time/i)).toBeInTheDocument();
+    expect(content.getByRole("region", { name: "Lost report location map" })).toBeInTheDocument();
     expect(content.getByRole("radiogroup", { name: "Search radius" })).toBeInTheDocument();
     expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
   });

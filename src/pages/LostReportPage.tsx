@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-parts";
+import { LocationMapPicker } from "@/components/reports/LocationMapPicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
@@ -180,8 +181,8 @@ export function LostReportPage() {
           <div className="mt-3 flex flex-wrap gap-2" aria-label="Neighbourhood">
             {['Retiro', 'Chamberí', 'Lavapiés', 'Malasaña'].map((place) => <button key={place} type="button" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">{place}</button>)}
           </div>
-          <div className="relative mt-3 flex h-44 items-center justify-center overflow-hidden rounded-3xl border border-border-soft bg-[linear-gradient(90deg,transparent_46%,#fff_46%,#fff_49%,transparent_49%),linear-gradient(0deg,transparent_58%,#fff_58%,#fff_62%,transparent_62%),radial-gradient(120px_80px_at_18%_25%,#e2f0e3_0_60%,transparent_61%),radial-gradient(90px_70px_at_82%_78%,#e2f0e3_0_60%,transparent_61%),#fcf1e8]">
-            <span className="text-sm font-bold text-muted-foreground">Pick a neighbourhood or your location</span>
+          <div className="mt-3">
+            <LocationMapPicker />
           </div>
           <button type="button" disabled className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-extrabold text-info disabled:cursor-not-allowed disabled:opacity-80"><MapPin className="size-4" aria-hidden="true" />Use my current location</button>
           <p className="mt-2 text-xs text-muted-foreground">Only an approximate area is shown publicly</p>
