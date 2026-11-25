@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Bird,
   CalendarDays,
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import type { Coordinates } from "@/components/reports/locationValidation";
 
 const animalTypes = [
   { label: "Dog", Icon: Dog },
@@ -30,6 +31,8 @@ const animalTypes = [
 const radiusOptions = ["1 km", "5 km", "10 km", "50 km"];
 
 export function LostReportPage() {
+  const [selectedLocation, setSelectedLocation] = useState<Coordinates | null>(null);
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Report a lost pet · RASTRO";
@@ -182,7 +185,10 @@ export function LostReportPage() {
             {['Retiro', 'Chamberí', 'Lavapiés', 'Malasaña'].map((place) => <button key={place} type="button" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">{place}</button>)}
           </div>
           <div className="mt-3">
-            <LocationMapPicker />
+            <LocationMapPicker
+              selectedLocation={selectedLocation}
+              onLocationChange={setSelectedLocation}
+            />
           </div>
           <button type="button" disabled className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-extrabold text-info disabled:cursor-not-allowed disabled:opacity-80"><MapPin className="size-4" aria-hidden="true" />Use my current location</button>
           <p className="mt-2 text-xs text-muted-foreground">Only an approximate area is shown publicly</p>

@@ -1,14 +1,61 @@
 import { useState } from "react";
-import { MapContainer, TileLayer } from "react-leaflet";
+import L, { type LeafletMouseEvent } from "leaflet";
+import {
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMapEvents,
+} from "react-leaflet";
+import markerIconUrl from "leaflet/dist/images/marker-icon.png";
+import markerIconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
+import {
+  normalizeCoordinates,
+  type Coordinates,
+} from "@/components/reports/locationValidation";
 
-const INITIAL_VIEW: [number, number] = [0, 0];
-const INITIAL_ZOOM = 2;
+const INITIAL_VIEW: [number, number] = [41.3874, 2.1686];
+const INITIAL_ZOOM = 12;
 const GEOAPIFY_STYLE = "osm-carto";
 const GEOAPIFY_TILE_URL = `https://maps.geoapify.com/v1/tile/${GEOAPIFY_STYLE}/{z}/{x}/{y}.png`;
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Powered by <a href="https://www.geoapify.com/">Geoapify</a>';
 
-export function LocationMapPicker() {
+const locationMarkerIcon = L.icon({
+  iconUrl: markerIconUrl,
+  iconRetinaUrl: markerIconRetinaUrl,
+  shadowUrl: markerShadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  tooltipAnchor: [16, -28],
+  shadowSize: [41, 41],
+});
+
+type LocationMapPickerProps = {
+  selectedLocation: Coordinates | null;
+  onLocationChange: (location: Coordinates) => void;
+};
+
+function MapLocationClickHandler({
+  onLocationChange,
+}: {
+  onLocationChange: LocationMapPickerProps["onLocationChange"];
+}) {
+  useMapEvents({
+    click: (event: LeafletMouseEvent) => {
+      const location = normalizeCoordinates(event.latlng.lat, event.latlng.lng);
+      if (location) onLocationChange(location);
+    },
+  });
+
+  return null;
+}
+
+export function LocationMapPicker({
+  selectedLocation,
+  onLocationChange,
+}: LocationMapPickerProps) {
   const [tileError, setTileError] = useState(false);
   const apiKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
 
@@ -39,6 +86,7 @@ export function LocationMapPicker() {
         scrollWheelZoom={false}
         className="h-64 w-full sm:h-80"
       >
+        <MapLocationClickHandler onLocationChange={onLocationChange} />
         <TileLayer
           url={tileUrl}
           attribution={TILE_ATTRIBUTION}
@@ -48,6 +96,12 @@ export function LocationMapPicker() {
             tileload: () => setTileError(false),
           }}
         />
+        {selectedLocation ? (
+          <Marker
+            position={[selectedLocation.latitude, selectedLocation.longitude]}
+            icon={locationMarkerIcon}
+          />
+        ) : null}
       </MapContainer>
       {tileError ? (
         <p
@@ -58,7 +112,9 @@ export function LocationMapPicker() {
         </p>
       ) : null}
       <p className="border-t border-border bg-card px-4 py-2 text-center text-xs text-muted-foreground">
-        No location selected yet.
+        {selectedLocation
+          ? `Selected location: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`
+          : "No location selected yet."}
       </p>
     </div>
   );

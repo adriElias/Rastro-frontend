@@ -1,12 +1,36 @@
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { LostReportPage } from "@/pages/LostReportPage";
 
 vi.mock("@/components/reports/LocationMapPicker", () => ({
-  LocationMapPicker: () => (
-    <div role="region" aria-label="Lost report location map" />
+  LocationMapPicker: ({
+    selectedLocation,
+    onLocationChange,
+  }: {
+    selectedLocation: { latitude: number; longitude: number } | null;
+    onLocationChange?: (location: { latitude: number; longitude: number }) => void;
+  }) => (
+    <div
+      role="region"
+      aria-label="Lost report location map"
+      data-selected-location={
+        selectedLocation ? `${selectedLocation.latitude},${selectedLocation.longitude}` : "none"
+      }
+    >
+      <button
+        type="button"
+        onClick={() => onLocationChange?.({ latitude: 41.40338, longitude: 2.17403 })}
+      >
+        Simulate map selection
+      </button>
+      <p>
+        {selectedLocation
+          ? `Selected location: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`
+          : "No location selected yet."}
+      </p>
+    </div>
   ),
 }));
 
@@ -82,5 +106,24 @@ describe("LostReportPage", () => {
     expect(actions.parentElement).toHaveClass(
       "[--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]",
     );
+  });
+
+  it("starts without selected coordinates and controls location in page state", () => {
+    const { container } = renderPage();
+    const content = within(container);
+    const map = content.getByRole("region", { name: "Lost report location map" });
+    const titleInput = content.getByRole("textbox", { name: "Report title" });
+    const searchRadius = content.getByRole("radio", { name: "5 km" });
+
+    expect(map).toHaveAttribute("data-selected-location", "none");
+    expect(content.getByText("No location selected yet.")).toBeInTheDocument();
+
+    fireEvent.change(titleInput, { target: { value: "Milo, brown terrier" } });
+    fireEvent.click(content.getByRole("button", { name: "Simulate map selection" }));
+
+    expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
+    expect(content.getByText("Selected location: 41.403380, 2.174030")).toBeInTheDocument();
+    expect(titleInput).toHaveValue("Milo, brown terrier");
+    expect(searchRadius).toHaveAttribute("aria-checked", "true");
   });
 });
