@@ -7,6 +7,7 @@ import type { Coordinates } from "@/components/reports/locationValidation";
 let geolocationDescriptor: PropertyDescriptor | undefined;
 const leafletTestState = vi.hoisted(() => ({
   mapClickHandler: null as null | ((event: { latlng: { lat: number; lng: number } }) => void),
+  markerIcons: [] as unknown[],
 }));
 
 vi.mock("react-leaflet", () => ({
@@ -62,9 +63,30 @@ vi.mock("react-leaflet", () => ({
       </button>
     </div>
   ),
-  Marker: ({ position }: { position: [number, number] }) => (
-    <div data-position={JSON.stringify(position)} data-testid="leaflet-marker" />
-  ),
+  Marker: ({
+    position,
+    icon,
+    title,
+    keyboard,
+  }: {
+    position: [number, number];
+    icon: { options: { className: string; html: string; iconAnchor: [number, number] } };
+    title: string;
+    keyboard: boolean;
+  }) => {
+    leafletTestState.markerIcons.push(icon);
+    return (
+      <div
+        data-position={JSON.stringify(position)}
+        data-icon-class={icon.options.className}
+        data-icon-html={icon.options.html}
+        data-icon-anchor={JSON.stringify(icon.options.iconAnchor)}
+        data-title={title}
+        data-keyboard={keyboard}
+        data-testid="leaflet-marker"
+      />
+    );
+  },
   Circle: () => <div data-testid="leaflet-circle" />,
   useMapEvents: (handlers: {
     click?: (event: { latlng: { lat: number; lng: number } }) => void;
@@ -78,6 +100,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   leafletTestState.mapClickHandler = null;
+  leafletTestState.markerIcons = [];
   if (geolocationDescriptor) {
     Object.defineProperty(navigator, "geolocation", geolocationDescriptor);
   } else {
@@ -103,6 +126,7 @@ describe("LocationMapPicker", () => {
     const tileLayer = screen.getByTestId("tile-layer");
 
     expect(accessibleMap).toContainElement(map);
+    expect(accessibleMap).toHaveClass("lost-report-map");
     expect(map).toHaveAttribute("data-center", "[41.3874,2.1686]");
     expect(map).toHaveAttribute("data-zoom", "12");
     expect(map).toHaveAttribute("data-zoom-control", "true");
@@ -110,12 +134,13 @@ describe("LocationMapPicker", () => {
     expect(map).toHaveClass("h-64", "sm:h-80");
     expect(tileLayer).toHaveAttribute(
       "data-url",
-      "https://maps.geoapify.com/v1/tile/osm-carto/{z}/{x}/{y}.png?apiKey=test-geoapify-key",
+      "https://maps.geoapify.com/v1/tile/positron/{z}/{x}/{y}.png?apiKey=test-geoapify-key",
     );
 
     const attribution = tileLayer.getAttribute("data-attribution") ?? "";
     expect(attribution).toContain("Geoapify");
     expect(attribution).toContain("OpenStreetMap");
+    expect(attribution).toContain("OpenMapTiles");
   });
 
   it("shows a controlled configuration message without a Geoapify key", () => {
@@ -229,8 +254,18 @@ describe("LocationMapPicker", () => {
       />,
     );
     expect(screen.getAllByTestId("leaflet-marker")).toHaveLength(1);
-    expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[41,2]");
+    const marker = screen.getByTestId("leaflet-marker");
+    expect(marker).toHaveAttribute("data-position", "[41,2]");
+    expect(marker).toHaveAttribute("data-icon-class", "rastro-location-marker");
+    expect(marker).toHaveAttribute("data-icon-anchor", "[22,46]");
+    expect(marker).toHaveAttribute("data-title", "Selected report location");
+    expect(marker).toHaveAttribute("data-keyboard", "true");
+    const markerHtml = marker.getAttribute("data-icon-html") ?? "";
+    expect(markerHtml).toContain("rastro-location-marker__paw");
+    expect(markerHtml).toContain('aria-label="Selected report location"');
+    expect(markerHtml).not.toContain("http");
 
+    const firstMarkerIcon = leafletTestState.markerIcons.at(-1);
     rerender(
       <LocationMapPicker
         selectedLocation={{ latitude: 42, longitude: 3 }}
@@ -239,5 +274,6 @@ describe("LocationMapPicker", () => {
     );
     expect(screen.getAllByTestId("leaflet-marker")).toHaveLength(1);
     expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[42,3]");
+    expect(leafletTestState.markerIcons.at(-1)).toBe(firstMarkerIcon);
   });
 });

@@ -6,30 +6,27 @@ import {
   TileLayer,
   useMapEvents,
 } from "react-leaflet";
-import markerIconUrl from "leaflet/dist/images/marker-icon.png";
-import markerIconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import {
   normalizeCoordinates,
   type Coordinates,
 } from "@/components/reports/locationValidation";
+import "@/components/reports/LocationMapPicker.css";
 
 const INITIAL_VIEW: [number, number] = [41.3874, 2.1686];
 const INITIAL_ZOOM = 12;
-const GEOAPIFY_STYLE = "osm-carto";
+const GEOAPIFY_STYLE = "positron";
 const GEOAPIFY_TILE_URL = `https://maps.geoapify.com/v1/tile/${GEOAPIFY_STYLE}/{z}/{x}/{y}.png`;
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Powered by <a href="https://www.geoapify.com/">Geoapify</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> | Powered by <a href="https://www.geoapify.com/">Geoapify</a>';
 
-const locationMarkerIcon = L.icon({
-  iconUrl: markerIconUrl,
-  iconRetinaUrl: markerIconRetinaUrl,
-  shadowUrl: markerShadowUrl,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  tooltipAnchor: [16, -28],
-  shadowSize: [41, 41],
+const locationMarkerMarkup =
+  '<span class="rastro-location-marker__pin" role="img" aria-label="Selected report location"><span class="rastro-location-marker__paw" aria-hidden="true"></span></span>';
+
+const locationMarkerIcon = L.divIcon({
+  className: "rastro-location-marker",
+  html: locationMarkerMarkup,
+  iconSize: [44, 48],
+  iconAnchor: [22, 46],
 });
 
 type LocationMapPickerProps = {
@@ -76,7 +73,7 @@ export function LocationMapPicker({
     <div
       role="region"
       aria-label="Lost report location map"
-      className="relative isolate overflow-hidden rounded-3xl border border-border bg-accent"
+      className="lost-report-map relative isolate overflow-hidden rounded-3xl border border-border bg-accent"
     >
       <MapContainer
         center={INITIAL_VIEW}
@@ -100,6 +97,8 @@ export function LocationMapPicker({
           <Marker
             position={[selectedLocation.latitude, selectedLocation.longitude]}
             icon={locationMarkerIcon}
+            title="Selected report location"
+            keyboard={true}
           />
         ) : null}
       </MapContainer>
