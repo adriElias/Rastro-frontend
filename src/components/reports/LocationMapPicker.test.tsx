@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocationMapPicker } from "@/components/reports/LocationMapPicker";
 import type { Coordinates } from "@/components/reports/locationValidation";
@@ -8,6 +8,21 @@ let geolocationDescriptor: PropertyDescriptor | undefined;
 const leafletTestState = vi.hoisted(() => ({
   mapClickHandler: null as null | ((event: { latlng: { lat: number; lng: number } }) => void),
   markerIcons: [] as unknown[],
+  mapListeners: new Map<string, Set<() => void>>(),
+  map: {
+    fitBounds: vi.fn(),
+    on: vi.fn((event: string, handler: () => void) => {
+      const listeners = leafletTestState.mapListeners.get(event) ?? new Set();
+      listeners.add(handler);
+      leafletTestState.mapListeners.set(event, listeners);
+    }),
+    off: vi.fn((event: string, handler: () => void) => {
+      leafletTestState.mapListeners.get(event)?.delete(handler);
+    }),
+    fire: (event: string) => {
+      leafletTestState.mapListeners.get(event)?.forEach((handler) => handler());
+    },
+  },
 }));
 
 vi.mock("react-leaflet", () => ({
@@ -113,6 +128,7 @@ vi.mock("react-leaflet", () => ({
     leafletTestState.mapClickHandler = handlers.click ?? null;
     return null;
   },
+  useMap: () => leafletTestState.map,
 }));
 
 afterEach(() => {
@@ -120,6 +136,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
   leafletTestState.mapClickHandler = null;
   leafletTestState.markerIcons = [];
+  leafletTestState.mapListeners.clear();
+  leafletTestState.map.fitBounds.mockClear();
+  leafletTestState.map.on.mockClear();
+  leafletTestState.map.off.mockClear();
+  vi.unstubAllGlobals();
   if (geolocationDescriptor) {
     Object.defineProperty(navigator, "geolocation", geolocationDescriptor);
   } else {
@@ -200,6 +221,7 @@ describe("LocationMapPicker", () => {
     );
     expect(screen.queryByTestId("leaflet-marker")).not.toBeInTheDocument();
     expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
     expect(screen.getByText("No location selected yet.")).toBeInTheDocument();
   });
 
@@ -323,6 +345,7 @@ describe("LocationMapPicker", () => {
       />,
     );
     expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
 
     rerender(
       <LocationMapPicker
@@ -332,6 +355,7 @@ describe("LocationMapPicker", () => {
       />,
     );
     expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
   });
 
   it("renders one non-interactive circle in meters only when location and radius exist", () => {
@@ -397,5 +421,178 @@ describe("LocationMapPicker", () => {
     );
 
     expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("does not fit bounds for an invalid controlled location", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
+    render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 91, longitude: 2 }}
+        searchRadiusKm={5}
+        onLocationChange={vi.fn()}
+      />,
+    );
+
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("leaflet-marker")).not.toBeInTheDocument();
+  });
+
+  it("fits the full search area with padding and a maximum zoom when location and radius exist", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
+    render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41.4, longitude: 2.17 }}
+        searchRadiusKm={5}
+        onLocationChange={vi.fn()}
+      />,
+    );
+
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledOnce();
+    const [bounds, options] = leafletTestState.map.fitBounds.mock.calls[0];
+    expect(bounds.contains([41.4, 2.17])).toBe(true);
+    expect(bounds.getNorthEast().lat).toBeGreaterThan(41.4);
+    expect(bounds.getSouthWest().lat).toBeLessThan(41.4);
+    expect(options).toMatchObject({
+      padding: [24, 24],
+      maxZoom: 16,
+      animate: true,
+    });
+  });
+
+  it("refits when the radius or selected location changes", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const onLocationChange = vi.fn<(location: Coordinates) => void>();
+    const { rerender } = render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={1}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    const firstBounds = leafletTestState.map.fitBounds.mock.calls[0][0];
+    rerender(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={20}
+        onLocationChange={onLocationChange}
+      />,
+    );
+    const expandedBounds = leafletTestState.map.fitBounds.mock.calls[1][0];
+    expect(expandedBounds.getNorthEast().lat - expandedBounds.getSouthWest().lat)
+      .toBeGreaterThan(firstBounds.getNorthEast().lat - firstBounds.getSouthWest().lat);
+
+    rerender(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 42, longitude: 3 }}
+        searchRadiusKm={20}
+        onLocationChange={onLocationChange}
+      />,
+    );
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledTimes(3);
+    expect(leafletTestState.map.fitBounds.mock.calls[2][0].getCenter().lat).toBeCloseTo(42, 2);
+    expect(leafletTestState.map.fitBounds.mock.calls[2][0].getCenter().lng).toBeCloseTo(3, 2);
+  });
+
+  it("does not refit for unchanged effective values or manual map movement", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const onLocationChange = vi.fn<(location: Coordinates) => void>();
+    const { rerender } = render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={5}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledOnce();
+    leafletTestState.map.fitBounds.mockClear();
+    leafletTestState.map.fire("moveend");
+    leafletTestState.map.fire("zoomend");
+    rerender(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={5}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
+    expect(leafletTestState.map.on).not.toHaveBeenCalled();
+  });
+
+  it("does not refit when an unrelated form field changes", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
+    function FormHarness() {
+      const [title, setTitle] = useState("");
+      return (
+        <div>
+          <input
+            aria-label="Unrelated form field"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+          <LocationMapPicker
+            selectedLocation={{ latitude: 41, longitude: 2 }}
+            searchRadiusKm={5}
+            onLocationChange={vi.fn()}
+          />
+        </div>
+      );
+    }
+
+    render(<FormHarness />);
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledOnce();
+    leafletTestState.map.fitBounds.mockClear();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Unrelated form field" }), {
+      target: { value: "Pet title" },
+    });
+
+    expect(leafletTestState.map.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("does not animate fitBounds when reduced motion is preferred", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true }) as MediaQueryList),
+    );
+
+    render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={5}
+        onLocationChange={vi.fn()}
+      />,
+    );
+
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledOnce();
+    expect(leafletTestState.map.fitBounds.mock.calls[0][1]).toMatchObject({
+      animate: false,
+      padding: [24, 24],
+      maxZoom: 16,
+    });
+  });
+
+  it("fits only once when mounted under React StrictMode", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
+    render(
+      <StrictMode>
+        <LocationMapPicker
+          selectedLocation={{ latitude: 41, longitude: 2 }}
+          searchRadiusKm={5}
+          onLocationChange={vi.fn()}
+        />
+      </StrictMode>,
+    );
+
+    expect(leafletTestState.map.fitBounds).toHaveBeenCalledOnce();
   });
 });

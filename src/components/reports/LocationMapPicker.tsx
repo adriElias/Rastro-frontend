@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import L, { type LeafletMouseEvent, type PathOptions } from "leaflet";
 import {
   Circle,
   MapContainer,
   Marker,
   TileLayer,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 import {
@@ -60,6 +61,53 @@ function MapLocationClickHandler({
   return null;
 }
 
+type SearchAreaViewportControllerProps = {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+};
+
+function SearchAreaViewportController({
+  latitude,
+  longitude,
+  radiusMeters,
+}: SearchAreaViewportControllerProps) {
+  const map = useMap();
+  const lastFitRef = useRef<{
+    map: typeof map;
+    latitude: number;
+    longitude: number;
+    radiusMeters: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const previousFit = lastFitRef.current;
+    if (
+      previousFit?.map === map &&
+      previousFit.latitude === latitude &&
+      previousFit.longitude === longitude &&
+      previousFit.radiusMeters === radiusMeters
+    ) {
+      return;
+    }
+
+    const bounds = L.latLng(latitude, longitude).toBounds(radiusMeters * 2);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
+    lastFitRef.current = { map, latitude, longitude, radiusMeters };
+    map.fitBounds(bounds, {
+      padding: [24, 24],
+      maxZoom: 16,
+      animate: !prefersReducedMotion,
+      duration: prefersReducedMotion ? 0 : 0.35,
+    });
+  }, [map, latitude, longitude, radiusMeters]);
+
+  return null;
+}
+
 export function LocationMapPicker({
   selectedLocation,
   searchRadiusKm,
@@ -72,6 +120,8 @@ export function LocationMapPicker({
     : null;
   const validSearchRadiusKm =
     searchRadiusKm === null ? null : normalizeSearchRadiusKm(searchRadiusKm);
+  const searchRadiusMeters =
+    validSearchRadiusKm === null ? null : validSearchRadiusKm * 1000;
 
   if (!apiKey) {
     return (
@@ -110,13 +160,20 @@ export function LocationMapPicker({
             tileload: () => setTileError(false),
           }}
         />
-        {mapLocation && validSearchRadiusKm !== null ? (
-          <Circle
-            center={[mapLocation.latitude, mapLocation.longitude]}
-            radius={validSearchRadiusKm * 1000}
-            pane="overlayPane"
-            pathOptions={SEARCH_RADIUS_PATH_OPTIONS}
-          />
+        {mapLocation && searchRadiusMeters !== null ? (
+          <>
+            <Circle
+              center={[mapLocation.latitude, mapLocation.longitude]}
+              radius={searchRadiusMeters}
+              pane="overlayPane"
+              pathOptions={SEARCH_RADIUS_PATH_OPTIONS}
+            />
+            <SearchAreaViewportController
+              latitude={mapLocation.latitude}
+              longitude={mapLocation.longitude}
+              radiusMeters={searchRadiusMeters}
+            />
+          </>
         ) : null}
         {mapLocation ? (
           <Marker
