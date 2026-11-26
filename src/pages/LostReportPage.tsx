@@ -19,7 +19,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import type { Coordinates } from "@/components/reports/locationValidation";
+import {
+  normalizeSearchRadiusKm,
+  type Coordinates,
+} from "@/components/reports/locationValidation";
 
 const animalTypes = [
   { label: "Dog", Icon: Dog },
@@ -28,10 +31,11 @@ const animalTypes = [
   { label: "Other", Icon: Rabbit },
 ];
 
-const radiusOptions = ["1 km", "5 km", "10 km", "50 km"];
+const radiusOptions = [1, 5, 10, 20] as const;
 
 export function LostReportPage() {
   const [selectedLocation, setSelectedLocation] = useState<Coordinates | null>(null);
+  const [searchRadiusKm, setSearchRadiusKm] = useState<number | null>(null);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -187,17 +191,51 @@ export function LostReportPage() {
           <div className="mt-3">
             <LocationMapPicker
               selectedLocation={selectedLocation}
+              searchRadiusKm={searchRadiusKm}
               onLocationChange={setSelectedLocation}
             />
           </div>
           <button type="button" disabled className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-extrabold text-info disabled:cursor-not-allowed disabled:opacity-80"><MapPin className="size-4" aria-hidden="true" />Use my current location</button>
           <p className="mt-2 text-xs text-muted-foreground">Only an approximate area is shown publicly</p>
         </fieldset>
-        <fieldset className="mt-6" aria-describedby="radius-description">
+        <fieldset
+          className="mt-6"
+          role="radiogroup"
+          aria-label="Search radius"
+          aria-describedby="radius-description"
+        >
           <legend className="text-sm font-bold">Search radius</legend>
-          <p id="radius-description" className="mt-1 text-xs text-muted-foreground">Neighbours within 5 km get alerted</p>
-          <div className="mt-2 grid grid-cols-4 gap-1 rounded-full border border-border bg-card p-1" role="radiogroup" aria-label="Search radius">
-            {radiusOptions.map((radius, index) => <button key={radius} type="button" role="radio" aria-checked={index === 1} tabIndex={index === 1 ? 0 : -1} className={cn("h-10 rounded-full text-xs font-extrabold", index === 1 ? "bg-primary text-primary-foreground shadow-[var(--shadow-lift)]" : "text-foreground")}>{radius}</button>)}
+          <p id="radius-description" className="mt-1 text-xs text-muted-foreground">
+            {searchRadiusKm === null
+              ? "Choose a radius to alert nearby neighbours."
+              : `Neighbours within ${searchRadiusKm} km get alerted`}
+          </p>
+          <div className="mt-2 grid grid-cols-4 gap-1 rounded-full border border-border bg-card p-1">
+            {radiusOptions.map((radius) => (
+              <label key={radius} className="cursor-pointer">
+                <input
+                  className="peer sr-only"
+                  type="radio"
+                  name="searchRadiusKm"
+                  value={radius}
+                  checked={searchRadiusKm === radius}
+                  onChange={() => {
+                    const normalizedRadius = normalizeSearchRadiusKm(radius);
+                    if (normalizedRadius !== null) setSearchRadiusKm(normalizedRadius);
+                  }}
+                />
+                <span
+                  className={cn(
+                    "flex h-10 items-center justify-center rounded-full text-xs font-extrabold transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-ring/30",
+                    searchRadiusKm === radius
+                      ? "bg-primary text-primary-foreground shadow-[var(--shadow-lift)]"
+                      : "text-foreground hover:bg-muted",
+                  )}
+                >
+                  {radius} km
+                </span>
+              </label>
+            ))}
           </div>
         </fieldset>
       </section>

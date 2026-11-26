@@ -1,6 +1,7 @@
 import { useState } from "react";
-import L, { type LeafletMouseEvent } from "leaflet";
+import L, { type LeafletMouseEvent, type PathOptions } from "leaflet";
 import {
+  Circle,
   MapContainer,
   Marker,
   TileLayer,
@@ -8,6 +9,7 @@ import {
 } from "react-leaflet";
 import {
   normalizeCoordinates,
+  normalizeSearchRadiusKm,
   type Coordinates,
 } from "@/components/reports/locationValidation";
 import "@/components/reports/LocationMapPicker.css";
@@ -18,6 +20,14 @@ const GEOAPIFY_STYLE = "positron";
 const GEOAPIFY_TILE_URL = `https://maps.geoapify.com/v1/tile/${GEOAPIFY_STYLE}/{z}/{x}/{y}.png`;
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> | Powered by <a href="https://www.geoapify.com/">Geoapify</a>';
+const SEARCH_RADIUS_PATH_OPTIONS: PathOptions = {
+  color: "var(--primary)",
+  fillColor: "var(--primary)",
+  fillOpacity: 0.12,
+  opacity: 0.7,
+  weight: 2,
+  interactive: false,
+};
 
 const locationMarkerMarkup =
   '<span class="rastro-location-marker__pin" role="img" aria-label="Selected report location"><span class="rastro-location-marker__paw" aria-hidden="true"></span></span>';
@@ -31,6 +41,7 @@ const locationMarkerIcon = L.divIcon({
 
 type LocationMapPickerProps = {
   selectedLocation: Coordinates | null;
+  searchRadiusKm: number | null;
   onLocationChange: (location: Coordinates) => void;
 };
 
@@ -51,10 +62,16 @@ function MapLocationClickHandler({
 
 export function LocationMapPicker({
   selectedLocation,
+  searchRadiusKm,
   onLocationChange,
 }: LocationMapPickerProps) {
   const [tileError, setTileError] = useState(false);
   const apiKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
+  const mapLocation = selectedLocation
+    ? normalizeCoordinates(selectedLocation.latitude, selectedLocation.longitude)
+    : null;
+  const validSearchRadiusKm =
+    searchRadiusKm === null ? null : normalizeSearchRadiusKm(searchRadiusKm);
 
   if (!apiKey) {
     return (
@@ -93,12 +110,21 @@ export function LocationMapPicker({
             tileload: () => setTileError(false),
           }}
         />
-        {selectedLocation ? (
+        {mapLocation && validSearchRadiusKm !== null ? (
+          <Circle
+            center={[mapLocation.latitude, mapLocation.longitude]}
+            radius={validSearchRadiusKm * 1000}
+            pane="overlayPane"
+            pathOptions={SEARCH_RADIUS_PATH_OPTIONS}
+          />
+        ) : null}
+        {mapLocation ? (
           <Marker
-            position={[selectedLocation.latitude, selectedLocation.longitude]}
+            position={[mapLocation.latitude, mapLocation.longitude]}
             icon={locationMarkerIcon}
             title="Selected report location"
             keyboard={true}
+            pane="markerPane"
           />
         ) : null}
       </MapContainer>
@@ -111,8 +137,8 @@ export function LocationMapPicker({
         </p>
       ) : null}
       <p className="border-t border-border bg-card px-4 py-2 text-center text-xs text-muted-foreground">
-        {selectedLocation
-          ? `Selected location: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`
+        {mapLocation
+          ? `Selected location: ${mapLocation.latitude.toFixed(6)}, ${mapLocation.longitude.toFixed(6)}`
           : "No location selected yet."}
       </p>
     </div>

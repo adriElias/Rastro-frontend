@@ -7,9 +7,11 @@ import { LostReportPage } from "@/pages/LostReportPage";
 vi.mock("@/components/reports/LocationMapPicker", () => ({
   LocationMapPicker: ({
     selectedLocation,
+    searchRadiusKm,
     onLocationChange,
   }: {
     selectedLocation: { latitude: number; longitude: number } | null;
+    searchRadiusKm: number | null;
     onLocationChange?: (location: { latitude: number; longitude: number }) => void;
   }) => (
     <div
@@ -18,12 +20,19 @@ vi.mock("@/components/reports/LocationMapPicker", () => ({
       data-selected-location={
         selectedLocation ? `${selectedLocation.latitude},${selectedLocation.longitude}` : "none"
       }
+      data-search-radius={searchRadiusKm ?? "none"}
     >
       <button
         type="button"
         onClick={() => onLocationChange?.({ latitude: 41.40338, longitude: 2.17403 })}
       >
         Simulate map selection
+      </button>
+      <button
+        type="button"
+        onClick={() => onLocationChange?.({ latitude: 42.1, longitude: 3.2 })}
+      >
+        Simulate another map selection
       </button>
       <p>
         {selectedLocation
@@ -124,6 +133,61 @@ describe("LostReportPage", () => {
     expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
     expect(content.getByText("Selected location: 41.403380, 2.174030")).toBeInTheDocument();
     expect(titleInput).toHaveValue("Milo, brown terrier");
-    expect(searchRadius).toHaveAttribute("aria-checked", "true");
+    expect(searchRadius).not.toBeChecked();
+  });
+
+  it("starts with no radius selected and offers only approved values", () => {
+    const { container } = renderPage();
+    const content = within(container);
+    const map = content.getByRole("region", { name: "Lost report location map" });
+    const radiogroup = content.getByRole("radiogroup", { name: "Search radius" });
+
+    expect(map).toHaveAttribute("data-search-radius", "none");
+    for (const radius of ["1 km", "5 km", "10 km", "20 km"]) {
+      expect(within(radiogroup).getByRole("radio", { name: radius })).not.toBeChecked();
+    }
+    expect(within(radiogroup).queryByRole("radio", { name: "50 km" })).not.toBeInTheDocument();
+  });
+
+  it.each(["1 km", "5 km", "10 km", "20 km"])(
+    "selects %s and exposes the accessible checked state",
+    (radiusLabel) => {
+      const { container } = renderPage();
+      const content = within(container);
+      const map = content.getByRole("region", { name: "Lost report location map" });
+      const radio = content.getByRole("radio", { name: radiusLabel });
+      const radius = Number.parseFloat(radiusLabel);
+
+      fireEvent.click(radio);
+
+      expect(radio).toBeChecked();
+      expect(map).toHaveAttribute("data-search-radius", String(radius));
+      expect(content.getByText(`Neighbours within ${radius} km get alerted`)).toBeInTheDocument();
+      const fiveKmOption = content.getByRole("radio", { name: "5 km" });
+      if (radius === 5) expect(fiveKmOption).toBeChecked();
+      else expect(fiveKmOption).not.toBeChecked();
+    },
+  );
+
+  it("allows choosing radius before location and preserves each value when the other changes", () => {
+    const { container } = renderPage();
+    const content = within(container);
+    const map = content.getByRole("region", { name: "Lost report location map" });
+
+    fireEvent.click(content.getByRole("radio", { name: "10 km" }));
+    expect(map).toHaveAttribute("data-selected-location", "none");
+    expect(map).toHaveAttribute("data-search-radius", "10");
+
+    fireEvent.click(content.getByRole("button", { name: "Simulate map selection" }));
+    expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
+    expect(map).toHaveAttribute("data-search-radius", "10");
+
+    fireEvent.click(content.getByRole("button", { name: "Simulate another map selection" }));
+    expect(map).toHaveAttribute("data-selected-location", "42.1,3.2");
+    expect(map).toHaveAttribute("data-search-radius", "10");
+
+    fireEvent.click(content.getByRole("radio", { name: "20 km" }));
+    expect(map).toHaveAttribute("data-selected-location", "42.1,3.2");
+    expect(map).toHaveAttribute("data-search-radius", "20");
   });
 });

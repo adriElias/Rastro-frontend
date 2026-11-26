@@ -25,3 +25,17 @@ export function normalizeCoordinates(
     longitude: Number(longitude.toFixed(6)),
   };
 }
+
+export function normalizeSearchRadiusKm(value: unknown): number | null {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value <= 0 ||
+    value > 20
+  ) {
+    return null;
+  }
+
+  const normalizedRadius = Number(value.toFixed(2));
+  return normalizedRadius > 0 ? normalizedRadius : null;
+}

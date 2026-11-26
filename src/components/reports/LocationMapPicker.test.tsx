@@ -87,7 +87,26 @@ vi.mock("react-leaflet", () => ({
       />
     );
   },
-  Circle: () => <div data-testid="leaflet-circle" />,
+  Circle: ({ center, radius, pane, pathOptions }: {
+    center: [number, number];
+    radius: number;
+    pane?: string;
+    pathOptions: {
+      color: string;
+      fillColor: string;
+      fillOpacity: number;
+      weight: number;
+      interactive: boolean;
+    };
+  }) => (
+    <div
+      data-testid="leaflet-circle"
+      data-center={JSON.stringify(center)}
+      data-radius={radius}
+      data-pane={pane}
+      data-path-options={JSON.stringify(pathOptions)}
+    />
+  ),
   useMapEvents: (handlers: {
     click?: (event: { latlng: { lat: number; lng: number } }) => void;
   }) => {
@@ -111,7 +130,11 @@ afterEach(() => {
 
 function renderUnselectedPicker() {
   return render(
-    <LocationMapPicker selectedLocation={null} onLocationChange={vi.fn()} />,
+    <LocationMapPicker
+      selectedLocation={null}
+      searchRadiusKm={null}
+      onLocationChange={vi.fn()}
+    />,
   );
 }
 
@@ -201,7 +224,11 @@ describe("LocationMapPicker", () => {
     const onLocationChange = vi.fn<(location: Coordinates) => void>();
 
     render(
-      <LocationMapPicker selectedLocation={null} onLocationChange={onLocationChange} />,
+      <LocationMapPicker
+        selectedLocation={null}
+        searchRadiusKm={null}
+        onLocationChange={onLocationChange}
+      />,
     );
 
     act(() => {
@@ -223,6 +250,7 @@ describe("LocationMapPicker", () => {
     render(
       <LocationMapPicker
         selectedLocation={{ latitude: 10, longitude: 20 }}
+        searchRadiusKm={null}
         onLocationChange={onLocationChange}
       />,
     );
@@ -242,7 +270,11 @@ describe("LocationMapPicker", () => {
     vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
     const onLocationChange = vi.fn<(location: Coordinates) => void>();
     const { rerender } = render(
-      <LocationMapPicker selectedLocation={null} onLocationChange={onLocationChange} />,
+      <LocationMapPicker
+        selectedLocation={null}
+        searchRadiusKm={null}
+        onLocationChange={onLocationChange}
+      />,
     );
 
     expect(screen.queryByTestId("leaflet-marker")).not.toBeInTheDocument();
@@ -250,6 +282,7 @@ describe("LocationMapPicker", () => {
     rerender(
       <LocationMapPicker
         selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={null}
         onLocationChange={onLocationChange}
       />,
     );
@@ -269,11 +302,100 @@ describe("LocationMapPicker", () => {
     rerender(
       <LocationMapPicker
         selectedLocation={{ latitude: 42, longitude: 3 }}
+        searchRadiusKm={null}
         onLocationChange={onLocationChange}
       />,
     );
     expect(screen.getAllByTestId("leaflet-marker")).toHaveLength(1);
     expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[42,3]");
     expect(leafletTestState.markerIcons.at(-1)).toBe(firstMarkerIcon);
+  });
+
+  it("renders no circle when only a location or only a radius is selected", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const onLocationChange = vi.fn<(location: Coordinates) => void>();
+
+    const { rerender } = render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={null}
+        onLocationChange={onLocationChange}
+      />,
+    );
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+
+    rerender(
+      <LocationMapPicker
+        selectedLocation={null}
+        searchRadiusKm={5}
+        onLocationChange={onLocationChange}
+      />,
+    );
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+  });
+
+  it("renders one non-interactive circle in meters only when location and radius exist", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const onLocationChange = vi.fn<(location: Coordinates) => void>();
+
+    render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41.4, longitude: 2.17 }}
+        searchRadiusKm={5}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    const circles = screen.getAllByTestId("leaflet-circle");
+    expect(circles).toHaveLength(1);
+    expect(circles[0]).toHaveAttribute("data-center", "[41.4,2.17]");
+    expect(circles[0]).toHaveAttribute("data-radius", "5000");
+    expect(circles[0]).toHaveAttribute("data-pane", "overlayPane");
+    expect(circles[0].getAttribute("data-path-options")).toContain('"color":"var(--primary)"');
+    expect(circles[0].getAttribute("data-path-options")).toContain('"fillOpacity":0.12');
+    expect(circles[0].getAttribute("data-path-options")).toContain('"weight":2');
+    expect(circles[0].getAttribute("data-path-options")).toContain('"interactive":false');
+    expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[41.4,2.17]");
+  });
+
+  it("updates circle radius and center from controlled props without duplicating it", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const onLocationChange = vi.fn<(location: Coordinates) => void>();
+    const { rerender } = render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={1}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    expect(screen.getByTestId("leaflet-circle")).toHaveAttribute("data-radius", "1000");
+
+    rerender(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 42, longitude: 3 }}
+        searchRadiusKm={20}
+        onLocationChange={onLocationChange}
+      />,
+    );
+
+    expect(screen.getAllByTestId("leaflet-circle")).toHaveLength(1);
+    expect(screen.getByTestId("leaflet-circle")).toHaveAttribute("data-center", "[42,3]");
+    expect(screen.getByTestId("leaflet-circle")).toHaveAttribute("data-radius", "20000");
+    expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[42,3]");
+  });
+
+  it("does not render a circle for an invalid controlled radius", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+
+    render(
+      <LocationMapPicker
+        selectedLocation={{ latitude: 41, longitude: 2 }}
+        searchRadiusKm={20.01}
+        onLocationChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
   });
 });

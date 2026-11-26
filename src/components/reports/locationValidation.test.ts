@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { normalizeCoordinates } from "@/components/reports/locationValidation";
+import {
+  normalizeCoordinates,
+  normalizeSearchRadiusKm,
+} from "@/components/reports/locationValidation";
 
 describe("normalizeCoordinates", () => {
   it("accepts valid coordinates and normalizes them to six decimal places", () => {
@@ -51,5 +54,42 @@ describe("normalizeCoordinates", () => {
   it("validates original values before rounding", () => {
     expect(normalizeCoordinates(90.0000001, 2.174035)).toBeNull();
     expect(normalizeCoordinates(41.4033876, 180.0000001)).toBeNull();
+  });
+});
+
+describe("normalizeSearchRadiusKm", () => {
+  it.each([1, 5, 10, 20])("accepts the approved %s km radius", (radius) => {
+    expect(normalizeSearchRadiusKm(radius)).toBe(radius);
+  });
+
+  it("accepts decimal radii and normalizes to two decimal places", () => {
+    expect(normalizeSearchRadiusKm(5.126)).toBe(5.13);
+    expect(normalizeSearchRadiusKm(0.01)).toBe(0.01);
+  });
+
+  it.each([
+    0,
+    -1,
+    -0.25,
+    20.0001,
+    21,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    "5",
+    "",
+    null,
+    undefined,
+  ])("rejects invalid search radius %s", (radius) => {
+    expect(normalizeSearchRadiusKm(radius)).toBeNull();
+  });
+
+  it("rejects positive values that normalize to zero", () => {
+    expect(normalizeSearchRadiusKm(0.001)).toBeNull();
+    expect(normalizeSearchRadiusKm(0.004)).toBeNull();
+  });
+
+  it("validates values against the maximum before rounding", () => {
+    expect(normalizeSearchRadiusKm(20.0001)).toBeNull();
   });
 });
