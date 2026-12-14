@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Bird,
   CalendarDays,
@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-parts";
 import { LocationMapPicker } from "@/components/reports/LocationMapPicker";
+import { validateImageMetadata } from "@/components/reports/imageValidation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router";
 import {
   type AnimalType,
   type AgeUnit,
@@ -31,6 +33,7 @@ import {
   normalizeSearchRadiusKm,
   type Coordinates,
 } from "@/components/reports/locationValidation";
+import { createLostReport, LostReportCreationError } from "@/services/lostReports";
 
 const animalTypes = [
   { value: "DOG", label: "Dog", Icon: Dog },
@@ -45,7 +48,20 @@ const quickDateOptions = [
   { label: "2 days ago", dayOffset: -2 },
 ] as const;
 
+type ImageResource = {
+  id: number;
+  file: File;
+  objectUrl: string;
+};
+
+type ImageSelectionState = {
+  accepted: ImageResource | null;
+  candidate: ImageResource | null;
+  feedback: string | null;
+};
+
 export function LostReportPage() {
+  const navigate = useNavigate();
   const [selectedLocation, setSelectedLocation] = useState<Coordinates | null>(null);
   const [searchRadiusKm, setSearchRadiusKm] = useState<number | null>(null);
   const [animalType, setAnimalType] = useState<AnimalType>("DOG");
@@ -56,6 +72,18 @@ export function LostReportPage() {
   const [lostDate, setLostDate] = useState("");
   const [lostTime, setLostTime] = useState("");
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
+  const [imageSelection, setImageSelection] = useState<ImageSelectionState>({
+    accepted: null,
+    candidate: null,
+    feedback: null,
+  });
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const nextImageSelectionIdRef = useRef(0);
+  const currentCandidateIdRef = useRef<number | null>(null);
+  const ownedObjectUrlsRef = useRef(new Map<number, string>());
+  const requestInFlightRef = useRef(false);
+  const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "success" | "uncertain">("idle");
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
   const validationResult = validateLostReportForm(
     {
@@ -82,6 +110,164 @@ export function LostReportPage() {
       return next;
     });
   };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (requestInFlightRef.current || submissionStatus !== "idle") return;
+    markValidated("animalType", "title", "description", "approxAge", "ageUnit", "lostDate", "lostTime", "location", "searchRadiusKm");
+    if (imageSelection.candidate) {
+      setSubmissionError("Wait for the selected photo preview to finish before submitting.");
+      return;
+    }
+    if (!validationResult.valid) {
+      setSubmissionError("Review the highlighted fields before submitting your report.");
+      return;
+    }
+
+    requestInFlightRef.current = true;
+    setSubmissionError(null);
+    setSubmissionStatus("submitting");
+    try {
+      await createLostReport(validationResult.value, imageSelection.accepted?.file);
+      setImageSelection({ accepted: null, candidate: null, feedback: null });
+      setSubmissionStatus("success");
+    } catch (error) {
+      if (error instanceof LostReportCreationError && error.kind === "uncertain") {
+        setImageSelection({ accepted: null, candidate: null, feedback: null });
+        setSubmissionStatus("uncertain");
+        setSubmissionError(error.message);
+      } else {
+        setSubmissionStatus("idle");
+        const message = error instanceof Error ? error.message : "The report could not be created. Please try again.";
+        const fieldErrors = error instanceof LostReportCreationError
+          ? error.fieldErrors.map(({ field, message: detail }) => `${field}: ${detail}`).join("; ")
+          : "";
+        setSubmissionError(fieldErrors ? `${message} ${fieldErrors}` : message);
+      }
+    } finally {
+      requestInFlightRef.current = false;
+    }
+  };
+
+  const startNewReport = () => {
+    setSelectedLocation(null);
+    setSearchRadiusKm(null);
+    setAnimalType("DOG");
+    setTitle("");
+    setDescription("");
+    setApproxAge("");
+    setAgeUnit("");
+    setLostDate("");
+    setLostTime("");
+    setValidatedFields({});
+    setImageSelection({ accepted: null, candidate: null, feedback: null });
+    setSubmissionError(null);
+    setSubmissionStatus("idle");
+  };
+
+  const handleImageSelection = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (file) currentCandidateIdRef.current = null;
+    input.value = "";
+
+    if (!file) return;
+
+    const selectionId = ++nextImageSelectionIdRef.current;
+    const result = validateImageMetadata(file);
+    if (result.valid === false) {
+      setImageSelection((current) => ({
+        ...current,
+        candidate: null,
+        feedback: current.accepted
+          ? `Your replacement was rejected: ${result.message} Your previous photo was kept.`
+          : result.message,
+      }));
+      return;
+    }
+
+    let objectUrl: string;
+    try {
+      objectUrl = URL.createObjectURL(file);
+    } catch {
+      setImageSelection((current) => ({
+        ...current,
+        candidate: null,
+        feedback: current.accepted
+          ? "Could not prepare the replacement photo preview. Your previous photo was kept."
+          : "Could not prepare the photo preview.",
+      }));
+      return;
+    }
+
+    const candidate: ImageResource = { id: selectionId, file, objectUrl };
+    ownedObjectUrlsRef.current.set(selectionId, objectUrl);
+    currentCandidateIdRef.current = selectionId;
+    setImageSelection((current) => ({ ...current, candidate, feedback: null }));
+  };
+
+  const handleCandidateLoad = (candidate: ImageResource) => {
+    if (currentCandidateIdRef.current !== candidate.id) return;
+
+    currentCandidateIdRef.current = null;
+    setImageSelection((current) => {
+      if (current.candidate?.id !== candidate.id) return current;
+      return { accepted: candidate, candidate: null, feedback: null };
+    });
+  };
+
+  const handleCandidateError = (candidate: ImageResource) => {
+    if (currentCandidateIdRef.current !== candidate.id) return;
+
+    currentCandidateIdRef.current = null;
+    setImageSelection((current) => {
+      if (current.candidate?.id !== candidate.id) return current;
+      return {
+        ...current,
+        candidate: null,
+        feedback: current.accepted
+          ? "The replacement preview could not be loaded. Your previous photo was kept."
+          : "Could not load the photo preview.",
+      };
+    });
+  };
+
+  const cancelImageReplacement = () => {
+    currentCandidateIdRef.current = null;
+    setImageSelection((current) => ({ ...current, candidate: null, feedback: null }));
+    imageInputRef.current?.focus();
+  };
+
+  const removeImages = () => {
+    currentCandidateIdRef.current = null;
+    setImageSelection({ accepted: null, candidate: null, feedback: null });
+    imageInputRef.current?.focus();
+  };
+
+  useLayoutEffect(() => {
+    const activeResources = new Map<number, string>();
+    if (imageSelection.accepted) {
+      activeResources.set(imageSelection.accepted.id, imageSelection.accepted.objectUrl);
+    }
+    if (imageSelection.candidate) {
+      activeResources.set(imageSelection.candidate.id, imageSelection.candidate.objectUrl);
+    }
+
+    for (const [id, objectUrl] of ownedObjectUrlsRef.current) {
+      if (activeResources.get(id) !== objectUrl) {
+        ownedObjectUrlsRef.current.delete(id);
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+  }, [imageSelection]);
+
+  useEffect(() => () => {
+    currentCandidateIdRef.current = null;
+    for (const [id, objectUrl] of ownedObjectUrlsRef.current) {
+      ownedObjectUrlsRef.current.delete(id);
+      URL.revokeObjectURL(objectUrl);
+    }
+  }, []);
 
   const animalTypeError = getVisibleError("animalType");
   const titleError = getVisibleError("title");
@@ -163,17 +349,116 @@ export function LostReportPage() {
         </figcaption>
       </figure>
 
+      {submissionStatus === "success" ? (
+        <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="status" aria-live="polite">
+          <h2 className="text-2xl font-extrabold">Your report was created</h2>
+          <p className="mt-2 text-muted-foreground">Your lost pet report is now available to the community.</p>
+          <button type="button" onClick={startNewReport} className="mt-5 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">
+            Create another report
+          </button>
+          <button type="button" onClick={() => navigate("/report")} className="ml-2 mt-5 rounded-full border border-border px-6 py-3 font-bold">
+            Return to reports
+          </button>
+        </section>
+      ) : submissionStatus === "uncertain" ? (
+        <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="alert">
+          <h2 className="text-2xl font-extrabold">Creation could not be confirmed</h2>
+          <p className="mt-2 text-muted-foreground">{submissionError}</p>
+          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">
+            Return to reports
+          </button>
+        </section>
+      ) : (
+      <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="contents [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
+      {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
+      <fieldset disabled={submissionStatus === "submitting"} className="contents">
       <section className={cn(card, "mt-5 p-5 sm:p-7")} aria-labelledby="photos-title">
         <CardHeading Icon={Camera} title="Add a photo" subtitle="A clear face shot helps neighbours recognise them." optional />
         <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-primary/30 bg-accent/40 px-4 py-8 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <ImagePlus className="size-6" aria-hidden="true" />
-          </span>
+          {!imageSelection.accepted && !imageSelection.candidate ? (
+            <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ImagePlus className="size-6" aria-hidden="true" />
+            </span>
+          ) : null}
           <strong className="mt-3 font-heading text-lg">Upload a photo</strong>
-          <span className="mt-1 text-sm text-muted-foreground">Drag it here or tap to choose · JPG or PNG</span>
-          <button type="button" disabled className="mt-4 rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary disabled:cursor-not-allowed disabled:opacity-70">
-            Choose from gallery
-          </button>
+          <span id="image-selection-help" className="mt-1 text-sm text-muted-foreground">
+            JPG, PNG or WebP · Max. 5 MiB
+          </span>
+          <input
+            ref={imageInputRef}
+            id="lost-report-photo"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            aria-label={imageSelection.accepted ? "Replace photo" : "Choose from gallery"}
+            aria-invalid={imageSelection.feedback ? true : undefined}
+            aria-describedby={imageSelection.feedback
+              ? "image-selection-help image-selection-error"
+              : "image-selection-help"}
+            onChange={handleImageSelection}
+            className="peer sr-only"
+          />
+          <label
+            htmlFor="lost-report-photo"
+            className="mt-4 cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
+          >
+            {imageSelection.accepted ? "Replace photo" : "Choose from gallery"}
+          </label>
+          {imageSelection.accepted || imageSelection.candidate ? (
+            <div className="mt-4 w-full">
+              <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-card">
+                {[imageSelection.accepted, imageSelection.candidate]
+                  .filter((resource): resource is ImageResource => resource !== null)
+                  .map((resource) => {
+                    const isCandidate = resource.id === imageSelection.candidate?.id;
+                    return (
+                      <img
+                        key={resource.id}
+                        src={resource.objectUrl}
+                        alt={isCandidate ? "" : `Selected photo: ${resource.file.name}`}
+                        aria-hidden={isCandidate || undefined}
+                        onLoad={isCandidate ? () => handleCandidateLoad(resource) : undefined}
+                        onError={isCandidate ? () => handleCandidateError(resource) : undefined}
+                        className={cn(
+                          "absolute inset-0 h-full w-full object-contain",
+                          isCandidate && "pointer-events-none opacity-0",
+                        )}
+                      />
+                    );
+                  })}
+              </div>
+              {imageSelection.accepted ? (
+                <p className="mt-2 text-sm font-semibold" role="status">
+                  Accepted photo: {imageSelection.accepted.file.name}
+                </p>
+              ) : null}
+              {imageSelection.candidate ? (
+                <p className="mt-2 text-sm text-muted-foreground" role="status">
+                  Loading photo preview: {imageSelection.candidate.file.name}
+                </p>
+              ) : null}
+              {imageSelection.accepted && imageSelection.candidate ? (
+                <button
+                  type="button"
+                  onClick={cancelImageReplacement}
+                  className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  Cancel replacement
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={removeImages}
+                className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Remove photo
+              </button>
+            </div>
+          ) : null}
+          {imageSelection.feedback ? (
+            <p id="image-selection-error" role="alert" className="mt-3 text-sm font-semibold text-destructive">
+              {imageSelection.feedback}
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -454,6 +739,7 @@ export function LostReportPage() {
         </fieldset>
       </section>
 
+      </fieldset>
       <div
         role="group"
         aria-label="Report actions"
@@ -461,10 +747,14 @@ export function LostReportPage() {
       >
         <div className="mx-auto flex max-w-3xl gap-2">
           <button type="button" disabled className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Save draft</button>
-          <button type="button" disabled className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">Continue</button>
+          <button type="submit" disabled={submissionStatus !== "idle" || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
+            {submissionStatus === "submitting" ? "Creating report…" : "Continue"}
+          </button>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">Your contact details stay private until you choose to share them</p>
       </div>
+      </form>
+      )}
     </PageContainer>
   );
 }
