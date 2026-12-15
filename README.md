@@ -43,6 +43,10 @@ The frontend communicates with the Rastro Spring Boot REST API.
 
 During development, Vite proxies requests from `/api` to `http://localhost:8081`.
 
+### Geoapify map tiles
+
+Create a Geoapify browser API key and restrict it to the application domains in the Geoapify dashboard. Copy `.env.example` to `.env.local` and set `VITE_GEOAPIFY_API_KEY` before starting Vite. The key is included in the browser bundle, so it is public and must not be treated as a backend secret. The map displays the required Geoapify and OpenStreetMap attribution.
+
 ## Project Status
 
 Initial frontend configuration completed.

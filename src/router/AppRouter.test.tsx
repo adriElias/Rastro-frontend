@@ -113,7 +113,7 @@ describe("AppRouter report routes", () => {
   );
 
   it.each(["/report/lost", "/report/found"])(
-    "allows an authenticated visit to %s and renders the temporary fallback",
+    "allows an authenticated visit to %s",
     (destination) => {
       const { container } = renderRouter({
         entries: [destination],
@@ -121,13 +121,16 @@ describe("AppRouter report routes", () => {
       });
       const content = within(container);
 
-      expect(
-        content.getByRole("heading", { name: "Página todavía no disponible" }),
-      ).toBeInTheDocument();
       expect(content.getByTestId("current-path")).toHaveTextContent(destination);
-      expect(
-        content.queryByRole("heading", { name: "Good to see you again" }),
-      ).not.toBeInTheDocument();
+      if (destination === "/report/lost") {
+        expect(
+          content.getByRole("heading", { level: 1, name: /let's bring them back home/i }),
+        ).toBeInTheDocument();
+      } else {
+        expect(
+          content.getByRole("heading", { name: "Página todavía no disponible" }),
+        ).toBeInTheDocument();
+      }
     },
   );
 
