@@ -35,6 +35,7 @@ export function AppRouter() {
         <Route path="/pets/:id" element={<LostReportDetailPage />} />
         <Route path="/report" element={<ReportPage />} />
         <Route element={<RequireAuth />}>
+          <Route path="/pets/:id/edit" element={<LostReportPage mode="edit" />} />
           <Route path="/report/lost" element={<LostReportPage />} />
           <Route path="/report/found" element={<PageNotAvailable />} />
         </Route>

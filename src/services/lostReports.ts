@@ -51,6 +51,61 @@ export type LostReportPage = {
 };
 
 export type LostReportContact = { phoneNumber: string | null };
+export type LostReportPhotoAction = "KEEP" | "REPLACE" | "REMOVE";
+
+export type LostReportEditData = {
+  id: string;
+  createdAt: string;
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  lostAt: string;
+  latitude: number;
+  longitude: number;
+  searchRadiusKm: number;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  photoUrl: string | null;
+  ownerContactAllowed: boolean;
+};
+
+export type UpdateLostReportPayload = {
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  lostAt: string;
+  latitude: number;
+  longitude: number;
+  searchRadiusKm: number;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  ownerContactAllowed: boolean;
+  photoAction: LostReportPhotoAction;
+};
+
+export type LostReportUpdateFailureKind = "recoverable" | "rejected" | "uncertain";
+
+export class LostReportUpdateError extends Error {
+  readonly status?: number;
+  readonly code?: string;
+  readonly kind: LostReportUpdateFailureKind;
+  readonly fieldErrors: Array<{ field: string; message: string }>;
+
+  constructor(
+    message: string,
+    kind: LostReportUpdateFailureKind,
+    status?: number,
+    code?: string,
+    fieldErrors: Array<{ field: string; message: string }> = [],
+  ) {
+    super(message);
+    this.name = "LostReportUpdateError";
+    this.kind = kind;
+    this.status = status;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
 
 type ApiErrorResponse = {
   code?: string;
@@ -191,4 +246,55 @@ export async function getLostReportContact(
     { signal },
   );
   return response.data;
+}
+
+export async function getLostReportForEdit(
+  id: string,
+  signal?: AbortSignal,
+): Promise<LostReportEditData> {
+  const response = await apiClient.get<LostReportEditData>(
+    `/v1/lost-reports/${encodeURIComponent(id)}/edit`,
+    { signal },
+  );
+  return response.data;
+}
+
+export async function updateLostReport(
+  id: string,
+  payload: UpdateLostReportPayload,
+  photo?: File,
+): Promise<LostReport> {
+  const formData = new FormData();
+  const { photoAction, ...report } = payload;
+  formData.append("report", new Blob([
+    JSON.stringify({ ...report, photoAction }),
+  ], { type: "application/json" }));
+  if (photo) formData.append("photo", photo);
+
+  try {
+    const response = await apiClient.put<LostReport>(
+      `/v1/lost-reports/${encodeURIComponent(id)}`,
+      formData,
+    );
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError<ApiErrorResponse>(error)) {
+      const code = error.response?.data?.code;
+      const status = error.response?.status;
+      const kind: LostReportUpdateFailureKind = !error.response || status! >= 500
+        ? code === "IMAGE_STORAGE_UNAVAILABLE" ? "recoverable" : "uncertain"
+        : status === 400 ? "recoverable" : "rejected";
+      throw new LostReportUpdateError(
+        error.response?.data?.message ?? "The report could not be updated. Review the details and try again.",
+        kind,
+        status,
+        code,
+        error.response?.data?.fieldErrors ?? [],
+      );
+    }
+    throw new LostReportUpdateError(
+      "The update outcome could not be confirmed. Do not submit the same update again yet.",
+      "uncertain",
+    );
+  }
 }

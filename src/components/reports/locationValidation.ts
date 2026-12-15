@@ -26,12 +26,12 @@ export function normalizeCoordinates(
   };
 }
 
-export function normalizeSearchRadiusKm(value: unknown): number | null {
+export function normalizeSearchRadiusKm(value: unknown, maximumRadiusKm = 20): number | null {
   if (
     typeof value !== "number" ||
     !Number.isFinite(value) ||
     value <= 0 ||
-    value > 20
+    value > maximumRadiusKm
   ) {
     return null;
   }

@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { apiClient } from "@/services/apiClient";
-import { createLostReport, getLostReport, getLostReportContact, listLostReports } from "@/services/lostReports";
+import {
+  createLostReport,
+  getLostReport,
+  getLostReportContact,
+  getLostReportForEdit,
+  listLostReports,
+  updateLostReport,
+} from "@/services/lostReports";
 
 const report = {
   title: "Lost dog",
@@ -137,6 +144,110 @@ describe("lost report read API", () => {
       expect(adapter.mock.calls[1][0].url).toBe("/v1/lost-reports/report-1");
       await getLostReportContact("report-1");
       expect(adapter.mock.calls[2][0].url).toBe("/v1/lost-reports/report-1/contact");
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+    }
+  });
+
+  it("loads owner-only edit data and sends the complete JSON update payload", async () => {
+    const adapter = vi.fn(async (config) => ({
+      data: config.method === "put"
+        ? { ...report, id: "report-1", approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: true }
+        : { ...report, id: "report-1", ownerContactAllowed: true },
+      status: config.method === "put" ? 200 : 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+    const originalAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    const updatePayload = {
+      title: "Lost dog",
+      description: "Brown coat",
+      animalType: "DOG" as const,
+      lostAt: "2026-12-14T10:00:00.000Z",
+      latitude: 41.40338,
+      longitude: 2.17403,
+      searchRadiusKm: 5,
+      approxAge: null,
+      ageUnit: null,
+      ownerContactAllowed: false,
+      photoAction: "KEEP" as const,
+    };
+
+    try {
+      const edit = await getLostReportForEdit("report-1");
+      expect(edit.ownerContactAllowed).toBe(true);
+      expect(adapter.mock.calls[0][0].url).toBe("/v1/lost-reports/report-1/edit");
+      const updated = await updateLostReport("report-1", updatePayload);
+      expect(updated.isOwner).toBe(true);
+      expect(adapter.mock.calls[1][0].url).toBe("/v1/lost-reports/report-1");
+      const requestData = adapter.mock.calls[1][0].data as FormData;
+      expect(requestData).toBeInstanceOf(FormData);
+      expect(requestData.get("photo")).toBeNull();
+      const reportPart = requestData.get("report") as Blob;
+      expect(reportPart.type).toBe("application/json");
+      expect(JSON.parse(await reportPart.text())).toEqual(updatePayload);
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+    }
+  });
+
+  it("includes a photo only for REPLACE and preserves REMOVE as a complete multipart action", async () => {
+    const adapter = vi.fn(async (config) => ({
+      data: { id: "report-1", title: "Lost dog", isOwner: true },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+    const originalAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    const updatePayload = {
+      title: "Lost dog", description: "Brown coat", animalType: "DOG" as const,
+      lostAt: "2026-12-14T10:00:00.000Z", latitude: 41.40338, longitude: 2.17403,
+      searchRadiusKm: 5, approxAge: null, ageUnit: null, ownerContactAllowed: false,
+      photoAction: "REPLACE" as const,
+    };
+    const photo = new File(["valid image bytes"], "pet.png", { type: "image/png" });
+
+    try {
+      await updateLostReport("report-1", updatePayload, photo);
+      const replaceRequest = adapter.mock.calls[0][0];
+      const replaceForm = replaceRequest.data as FormData;
+      expect(replaceRequest.method).toBe("put");
+      expect(replaceForm.get("photo")).toBe(photo);
+      expect(JSON.parse(await (replaceForm.get("report") as Blob).text())).toEqual(updatePayload);
+
+      await updateLostReport("report-1", { ...updatePayload, photoAction: "REMOVE" });
+      const removeForm = adapter.mock.calls[1][0].data as FormData;
+      expect(removeForm.get("photo")).toBeNull();
+      expect(JSON.parse(await (removeForm.get("report") as Blob).text())).toMatchObject({ photoAction: "REMOVE" });
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+    }
+  });
+
+  it("classifies uncertain update outcomes so the edit flow can prevent an unsafe retry", async () => {
+    const originalAdapter = apiClient.defaults.adapter;
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError("Request failed", undefined, config, undefined, {
+        data: { code: "REPORT_UPDATE_UNCERTAIN", message: "Update could not be confirmed", fieldErrors: [] },
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: {},
+        config,
+      });
+    });
+    apiClient.defaults.adapter = adapter;
+
+    try {
+      await expect(updateLostReport("report-1", {
+        title: "Lost dog", description: "Brown coat", animalType: "DOG",
+        lostAt: "2026-12-14T10:00:00Z", latitude: 41.4, longitude: 2.17,
+        searchRadiusKm: 5, approxAge: null, ageUnit: null,
+        ownerContactAllowed: false, photoAction: "KEEP",
+      })).rejects.toMatchObject({ kind: "uncertain", code: "REPORT_UPDATE_UNCERTAIN" });
     } finally {
       apiClient.defaults.adapter = originalAdapter;
     }

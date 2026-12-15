@@ -26,6 +26,7 @@ type LostAtInput = {
   lostDate: string;
   lostTime: string;
   referenceTime: string;
+  maximumLostAtMessage?: string;
 };
 
 const validationSource = readFileSync(
@@ -66,8 +67,10 @@ function parseInMadrid(inputs: LostAtInput[]) {
       requireDependency,
     );
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const results = inputs.map(({ lostDate, lostTime, referenceTime }) =>
-      validationModule.exports.parseLocalLostAt(lostDate, lostTime, new Date(referenceTime)));
+    const results = inputs.map(({ lostDate, lostTime, referenceTime, maximumLostAtMessage }) =>
+      validationModule.exports.parseLocalLostAt(
+        lostDate, lostTime, new Date(referenceTime), maximumLostAtMessage,
+      ));
     process.stdout.write(JSON.stringify({ timeZone, results }));
   `;
   const output = execFileSync(
@@ -359,6 +362,36 @@ describe("parseLocalLostAt", () => {
       lostTime: "17:30",
       referenceTime: "2026-11-20T16:30:00.000Z",
     })).toMatchObject({ valid: true, value: { lostAt: "2026-11-20T16:30:00.000Z" } });
+  });
+
+  it("shouldAcceptLostAtBeforeOriginalReportCreationTime", () => {
+    expect(parseOne({
+      lostDate: "2026-11-20",
+      lostTime: "17:29",
+      referenceTime: "2026-11-20T16:30:00.000Z",
+      maximumLostAtMessage: "The lost date and time cannot be later than the report creation date.",
+    })).toMatchObject({ valid: true });
+  });
+
+  it("shouldAcceptLostAtEqualToOriginalReportCreationTime", () => {
+    expect(parseOne({
+      lostDate: "2026-11-20",
+      lostTime: "17:30",
+      referenceTime: "2026-11-20T16:30:00.000Z",
+      maximumLostAtMessage: "The lost date and time cannot be later than the report creation date.",
+    })).toMatchObject({ valid: true });
+  });
+
+  it("shouldShowTheReportCreationLimitWhenLostAtIsLaterThanCreation", () => {
+    expect(parseOne({
+      lostDate: "2026-11-20",
+      lostTime: "17:31",
+      referenceTime: "2026-11-20T16:30:00.000Z",
+      maximumLostAtMessage: "The lost date and time cannot be later than the report creation date.",
+    })).toMatchObject({
+      valid: false,
+      errors: { lostTime: "The lost date and time cannot be later than the report creation date." },
+    });
   });
 
   it("shouldAcceptPastInstant", () => {
