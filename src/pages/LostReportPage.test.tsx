@@ -1529,6 +1529,23 @@ describe("LostReportPage creation flow", () => {
     expect(create).toHaveBeenCalledWith(expect.anything(), photo);
   });
 
+  it("keeps phone disclosure opt-in unchecked by default and submits explicit permission", async () => {
+    const create = mockCreation();
+    const { container } = renderPage();
+    completeReportForm(container);
+    const permission = within(container).getByRole("checkbox", {
+      name: /I agree to show my phone number to signed-in visitors/i,
+    });
+    expect(permission).not.toBeChecked();
+    fireEvent.click(permission);
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ownerContactAllowed: true }), undefined);
+  });
+
   it("preserves form values after a recoverable failure", async () => {
     const create = mockCreation().mockRejectedValue(
       new lostReports.LostReportCreationError("Image storage is temporarily unavailable.", "recoverable"),

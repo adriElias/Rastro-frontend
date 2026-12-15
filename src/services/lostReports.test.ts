@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { apiClient } from "@/services/apiClient";
-import { createLostReport } from "@/services/lostReports";
+import { createLostReport, getLostReport, getLostReportContact, listLostReports } from "@/services/lostReports";
 
 const report = {
   title: "Lost dog",
@@ -48,6 +48,7 @@ describe("createLostReport", () => {
         latitude: 41.40338,
         longitude: 2.17403,
         searchRadiusKm: 5,
+        ownerContactAllowed: false,
       });
       expect(request.headers.get("Content-Type")).not.toMatch(/multipart\/form-data/i);
     } finally {
@@ -68,7 +69,7 @@ describe("createLostReport", () => {
     const photo = new File(["image"], "pet.png", { type: "image/png" });
 
     try {
-      await createLostReport({ ...report, approxAge: 3, ageUnit: "YEARS" }, photo);
+      await createLostReport({ ...report, approxAge: 3, ageUnit: "YEARS", ownerContactAllowed: true }, photo);
 
       const request = adapter.mock.calls[0][0];
       const formData = request.data as FormData;
@@ -79,6 +80,7 @@ describe("createLostReport", () => {
         ageUnit: "YEARS",
         latitude: 41.40338,
         longitude: 2.17403,
+        ownerContactAllowed: true,
       });
       expect(JSON.parse(await reportPart.text())).not.toHaveProperty("photoUrl");
       expect(JSON.parse(await reportPart.text())).not.toHaveProperty("photoPublicId");
@@ -105,6 +107,36 @@ describe("createLostReport", () => {
       await expect(createLostReport(report)).rejects.toMatchObject({ kind: "recoverable", code: "IMAGE_STORAGE_UNAVAILABLE" });
       responseCode = "REPORT_CREATION_UNCERTAIN";
       await expect(createLostReport(report)).rejects.toMatchObject({ kind: "uncertain", code: "REPORT_CREATION_UNCERTAIN" });
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+    }
+  });
+});
+
+describe("lost report read API", () => {
+  it("requests only the requested page and maps detail/contact to their API resources", async () => {
+    const adapter = vi.fn(async (config) => ({
+      data: config.url?.endsWith("/contact")
+        ? { phoneNumber: null }
+        : config.url?.endsWith("/report-1")
+          ? { id: "report-1", title: "Lost dog", isOwner: false }
+          : { content: [], page: 2, size: 12, totalElements: 0, totalPages: 0, first: false, last: true },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+    const originalAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+
+    try {
+      await listLostReports(2, 12);
+      expect(adapter.mock.calls[0][0].url).toBe("/v1/lost-reports");
+      expect(adapter.mock.calls[0][0].params).toEqual({ page: 2, size: 12 });
+      await getLostReport("report-1");
+      expect(adapter.mock.calls[1][0].url).toBe("/v1/lost-reports/report-1");
+      await getLostReportContact("report-1");
+      expect(adapter.mock.calls[2][0].url).toBe("/v1/lost-reports/report-1/contact");
     } finally {
       apiClient.defaults.adapter = originalAdapter;
     }

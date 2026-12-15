@@ -1,6 +1,7 @@
-import { render, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as lostReports from "@/services/lostReports";
 import {
   FinalCta,
   HowItWorks,
@@ -10,39 +11,51 @@ import {
 } from "@/components/landing/sections";
 
 describe("homepage sections", () => {
-  it("renders all community statistics", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("renders community statistics without an invented active-report count", () => {
     const { container } = render(<StatsBand />);
     const section = within(container).getByRole("region", {
       name: "Community impact",
     });
 
     expect(within(section).getByText("3,216")).toBeInTheDocument();
-    expect(within(section).getByText("412")).toBeInTheDocument();
+    expect(within(section).queryByText("412")).not.toBeInTheDocument();
     expect(within(section).getByText("1,287")).toBeInTheDocument();
     expect(within(section).getByText("18,420")).toBeInTheDocument();
     expect(within(section).getByText("Neighbours helping")).toBeInTheDocument();
   });
 
-  it("renders the recent reports and their internal browse link", () => {
+  it("requests and renders the four recent reports with the Lost listing link", async () => {
+    vi.spyOn(lostReports, "listLostReports").mockResolvedValue({
+      content: [{
+        id: "report-1", title: "Lost dog", description: "Brown coat", animalType: "DOG",
+        approxAge: null, ageUnit: null, lostAt: "2026-12-14T10:00:00Z", searchRadiusKm: 5,
+        photoUrl: "https://example.test/dog.png", status: "ACTIVE", createdAt: "2026-12-14T11:00:00Z",
+        approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+      }],
+      page: 0, size: 4, totalElements: 1, totalPages: 1, first: true, last: true,
+    });
     const { container } = render(
       <MemoryRouter>
         <RecentlyLost />
       </MemoryRouter>,
     );
     const heading = within(container).getByRole("heading", {
-      name: "Recently reported",
+      name: "Recently lost pets",
     });
     const section = within(heading.closest("section") as HTMLElement);
 
-    expect(section.getByRole("link", { name: /View all/ })).toHaveAttribute(
+    expect(section.getByRole("link", { name: /See all/ })).toHaveAttribute(
       "href",
       "/lost",
     );
-    expect(section.getAllByRole("link")).toHaveLength(9);
-    expect(section.getAllByRole("img")).toHaveLength(8);
-    expect(section.getByRole("img", { name: "Luna, Golden Retriever" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /Lost dog/ })).toHaveAttribute("href", "/pets/report-1");
+    expect(section.getAllByRole("link")).toHaveLength(2);
+    expect(section.getAllByRole("img")).toHaveLength(1);
+    expect(section.getByRole("img", { name: "Lost report: Lost dog" })).toHaveAttribute(
       "src",
-      "/images/pets/luna.png",
+      "https://example.test/dog.png",
     );
   });
 
