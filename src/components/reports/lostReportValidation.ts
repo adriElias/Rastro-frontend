@@ -69,6 +69,8 @@ const MAX_APPROX_AGE = 2147483647;
 const DECIMAL_INTEGER_PATTERN = /^[0-9]+$/;
 const ANIMAL_TYPES: readonly AnimalType[] = ["DOG", "CAT", "BIRD", "OTHER"];
 export const LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM = [1, 5, 10, 20] as const;
+export const LOST_AT_AFTER_REPORT_CREATION_MESSAGE =
+  "The lost date and time cannot be later than the report creation date.";
 
 function isAnimalType(value: string): value is AnimalType {
   return ANIMAL_TYPES.some((animalType) => animalType === value);
@@ -97,6 +99,7 @@ export function parseLocalLostAt(
   lostDate: string,
   lostTime: string,
   referenceTime: Date,
+  maximumLostAtMessage = "Lost date and time cannot be in the future",
 ): LostAtValidationResult {
   const errors: Partial<Record<"lostDate" | "lostTime", string>> = {};
 
@@ -159,7 +162,7 @@ export function parseLocalLostAt(
     return { valid: false, errors: { lostTime: "Unable to validate the lost date and time" } };
   }
   if (instant > referenceInstant) {
-    return { valid: false, errors: { lostTime: "Lost date and time cannot be in the future" } };
+    return { valid: false, errors: { lostTime: maximumLostAtMessage } };
   }
 
   return { valid: true, value: { lostAt: localDateTime.toISOString() } };
@@ -168,6 +171,9 @@ export function parseLocalLostAt(
 export function validateLostReportForm(
   input: LostReportFormInput,
   referenceTime: Date,
+  supportedRadiusOptions: readonly number[] = LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM,
+  maximumRadiusKm = 20,
+  maximumLostAtMessage?: string,
 ): LostReportFormValidationResult {
   const errors: Partial<Record<LostReportFormField, string>> = {};
 
@@ -190,7 +196,7 @@ export function validateLostReportForm(
   const ageResult = validateApproxAge(input.approxAge, input.ageUnit);
   if (ageResult.valid === false) errors[ageResult.field] = ageResult.message;
 
-  const lostAtResult = parseLocalLostAt(input.lostDate, input.lostTime, referenceTime);
+  const lostAtResult = parseLocalLostAt(input.lostDate, input.lostTime, referenceTime, maximumLostAtMessage);
   if (lostAtResult.valid === false) Object.assign(errors, lostAtResult.errors);
 
   const location = input.location === null
@@ -198,11 +204,11 @@ export function validateLostReportForm(
     : normalizeCoordinates(input.location.latitude, input.location.longitude);
   if (location === null) errors.location = "Select a valid location";
 
-  const isSelectableRadius = LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM.some(
+  const isSelectableRadius = supportedRadiusOptions.some(
     (radius) => radius === input.searchRadiusKm,
   );
   const searchRadiusKm = isSelectableRadius
-    ? normalizeSearchRadiusKm(input.searchRadiusKm)
+    ? normalizeSearchRadiusKm(input.searchRadiusKm, maximumRadiusKm)
     : null;
   if (searchRadiusKm === null) errors.searchRadiusKm = "Select a supported search radius";
 

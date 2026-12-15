@@ -44,6 +44,7 @@ type LocationMapPickerProps = {
   selectedLocation: Coordinates | null;
   searchRadiusKm: number | null;
   onLocationChange: (location: Coordinates) => void;
+  maxSearchRadiusKm?: number;
 };
 
 function MapLocationClickHandler({
@@ -112,6 +113,7 @@ export function LocationMapPicker({
   selectedLocation,
   searchRadiusKm,
   onLocationChange,
+  maxSearchRadiusKm = 20,
 }: LocationMapPickerProps) {
   const [tileError, setTileError] = useState(false);
   const apiKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
@@ -119,7 +121,7 @@ export function LocationMapPicker({
     ? normalizeCoordinates(selectedLocation.latitude, selectedLocation.longitude)
     : null;
   const validSearchRadiusKm =
-    searchRadiusKm === null ? null : normalizeSearchRadiusKm(searchRadiusKm);
+    searchRadiusKm === null ? null : normalizeSearchRadiusKm(searchRadiusKm, maxSearchRadiusKm);
   const searchRadiusMeters =
     validSearchRadiusKm === null ? null : validSearchRadiusKm * 1000;
 

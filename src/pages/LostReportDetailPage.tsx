@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowLeft, CalendarDays, Copy, MapPin, Phone, Share2 } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { ArrowLeft, CalendarDays, Copy, MapPin, Phone, Share2, Pencil } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router";
 import { useAuth } from "@/auth/useAuth";
+import type { AuthContextValue } from "@/auth/AuthContext";
 import { ReadOnlyLocationMap } from "@/components/reports/ReadOnlyLocationMap";
 import { PageContainer } from "@/components/layout/page-parts";
 import { StatusBadge } from "@/components/pets/status-badge";
@@ -12,7 +13,7 @@ import { getLostReport, getLostReportContact, type LostReport } from "@/services
 
 type ContactState = {
   reportId: string;
-  authenticated: boolean;
+  authSession: AuthContextValue;
   status: "loading" | "available" | "unavailable" | "error";
   phoneNumber?: string;
 };
@@ -26,33 +27,37 @@ function displayDate(value: string, includeTime = false) {
 
 export function LostReportDetailPage() {
   const { id = "" } = useParams();
-  const { hasAccessToken } = useAuth();
+  const location = useLocation();
+  const authSession = useAuth();
+  const { hasAccessToken } = authSession;
   const [retry, setRetry] = useState(0);
   const [requestResult, setRequestResult] = useState<{
     key: string;
+    authSession: AuthContextValue;
     status: "ready";
     report: LostReport;
-  } | { key: string; status: "notFound" | "error" } | null>(null);
+  } | { key: string; authSession: AuthContextValue; status: "notFound" | "error" } | null>(null);
   const [shareMessage, setShareMessage] = useState("");
   const requestKey = `${id}:${hasAccessToken}:${retry}`;
+  const reportUpdated = (location.state as { reportUpdated?: boolean } | null)?.reportUpdated === true;
 
   useEffect(() => {
     const controller = new AbortController();
     getLostReport(id, controller.signal)
       .then((loadedReport) => {
-        if (!controller.signal.aborted) setRequestResult({ key: requestKey, status: "ready", report: loadedReport });
+        if (!controller.signal.aborted) setRequestResult({ key: requestKey, authSession, status: "ready", report: loadedReport });
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) return;
         const status = axios.isAxiosError(requestError) && requestError.response?.status === 404
           ? "notFound"
           : "error";
-        setRequestResult({ key: requestKey, status });
+        setRequestResult({ key: requestKey, authSession, status });
       });
     return () => controller.abort();
-  }, [id, hasAccessToken, requestKey]);
+  }, [authSession, id, hasAccessToken, requestKey]);
 
-  const resultIsCurrent = requestResult?.key === requestKey;
+  const resultIsCurrent = requestResult?.key === requestKey && requestResult.authSession === authSession;
   const report = resultIsCurrent && requestResult.status === "ready" ? requestResult.report : null;
 
   useEffect(() => {
@@ -88,6 +93,7 @@ export function LostReportDetailPage() {
   return (
     <PageContainer className="py-8 sm:py-12">
       <Link to="/lost" className="inline-flex items-center gap-2 text-sm font-bold text-primary"><ArrowLeft aria-hidden="true" className="size-4" />Back to lost reports</Link>
+      {reportUpdated ? <p className="mt-4 rounded-2xl border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success" role="status">Report updated successfully.</p> : null}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <main className="min-w-0">
           <div className={cn(card, "overflow-hidden")}>
@@ -124,10 +130,11 @@ export function LostReportDetailPage() {
             {report.isOwner ? (
               <div className="mt-4 rounded-2xl bg-accent p-4">
                 <h3 className="font-bold">Your report</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">You are viewing your own lost pet report. Report management will be available here.</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Update report details and contact permission.</p>
+                <Link to={`/pets/${report.id}/edit`} className={cn(action(), "mt-4 w-full")}><Pencil aria-hidden="true" />Edit report</Link>
               </div>
             ) : hasAccessToken ? (
-              <OwnerContactAction key={report.id} reportId={report.id} />
+              <OwnerContactAction key={report.id} reportId={report.id} authSession={authSession} />
             ) : (
               <div className="mt-4 rounded-2xl bg-accent p-4">
                 <p className="text-sm leading-relaxed">Sign in to view the owner&apos;s contact details.</p>
@@ -160,40 +167,45 @@ export function LostReportDetailPage() {
   );
 }
 
-function OwnerContactAction({ reportId }: { reportId: string }) {
+function OwnerContactAction({ reportId, authSession }: { reportId: string; authSession: AuthContextValue }) {
   const [contact, setContact] = useState<ContactState | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    abortRef.current?.abort();
+    return () => abortRef.current?.abort();
+  }, [authSession]);
 
   const revealContact = async () => {
     const controller = new AbortController();
     abortRef.current?.abort();
     abortRef.current = controller;
-    setContact({ reportId, authenticated: true, status: "loading" });
+    setContact({ reportId, authSession, status: "loading" });
     try {
       const result = await getLostReportContact(reportId, controller.signal);
       if (controller.signal.aborted) return;
       setContact({
         reportId,
-        authenticated: true,
+        authSession,
         status: result.phoneNumber ? "available" : "unavailable",
         phoneNumber: result.phoneNumber ?? undefined,
       });
     } catch {
-      if (!controller.signal.aborted) setContact({ reportId, authenticated: true, status: "error" });
+      if (!controller.signal.aborted) setContact({ reportId, authSession, status: "error" });
     }
   };
 
+  const currentContact = contact?.reportId === reportId && contact.authSession === authSession ? contact : null;
+
   return (
     <div className="mt-4">
-      <button type="button" onClick={revealContact} disabled={contact?.status === "loading"} className={cn(action(), "w-full")}>
+      <button type="button" onClick={revealContact} disabled={currentContact?.status === "loading"} className={cn(action(), "w-full")}>
         <Phone aria-hidden="true" />Contact owner
       </button>
-      {contact?.status === "loading" ? <p className="mt-3 text-sm text-muted-foreground" role="status">Loading contact details…</p> : null}
-      {contact?.status === "available" && contact.phoneNumber ? <a className="mt-3 flex items-center gap-2 font-bold text-primary" href={`tel:${contact.phoneNumber}`}><Phone aria-hidden="true" className="size-4" />{contact.phoneNumber}</a> : null}
-      {contact?.status === "unavailable" ? <p className="mt-3 text-sm text-muted-foreground" role="status">The owner&apos;s phone number is not available.</p> : null}
-      {contact?.status === "error" ? <p className="mt-3 text-sm text-destructive" role="alert">Contact details could not be loaded. Try again.</p> : null}
+      {currentContact?.status === "loading" ? <p className="mt-3 text-sm text-muted-foreground" role="status">Loading contact details…</p> : null}
+      {currentContact?.status === "available" && currentContact.phoneNumber ? <a className="mt-3 flex items-center gap-2 font-bold text-primary" href={`tel:${currentContact.phoneNumber}`}><Phone aria-hidden="true" className="size-4" />{currentContact.phoneNumber}</a> : null}
+      {currentContact?.status === "unavailable" ? <p className="mt-3 text-sm text-muted-foreground" role="status">The owner&apos;s phone number is not available.</p> : null}
+      {currentContact?.status === "error" ? <p className="mt-3 text-sm text-destructive" role="alert">Contact details could not be loaded. Try again.</p> : null}
     </div>
   );
 }

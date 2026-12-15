@@ -80,6 +80,7 @@ describe("LostReportDetailPage", () => {
     renderDetail({ authenticated: true });
 
     expect(await screen.findByRole("button", { name: "Contact owner" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: "Edit report" })).not.toBeInTheDocument();
     expect(contact).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Contact owner" }));
 
@@ -95,12 +96,30 @@ describe("LostReportDetailPage", () => {
     expect(await screen.findByText("The owner's phone number is not available.")).toBeInTheDocument();
   });
 
-  it("shows owner-specific management context without fake edit/delete actions", async () => {
+  it("hides previously revealed contact when the authentication session changes", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue(report);
+    vi.spyOn(lostReports, "getLostReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });
+    const renderWithSession = (session: boolean) => (
+      <AuthContext.Provider value={{ hasAccessToken: session, setAccessToken: () => true, logout: () => undefined }}>
+        <MemoryRouter initialEntries={["/pets/report-1"]}>
+          <Routes><Route path="/pets/:id" element={<LostReportDetailPage />} /></Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+    const view = render(renderWithSession(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Contact owner" }));
+    expect(await screen.findByRole("link", { name: "+34600111222" })).toBeInTheDocument();
+
+    view.rerender(renderWithSession(false));
+    expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument();
+  });
+
+  it("shows the owner-only edit action without exposing delete before Block D", async () => {
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
     renderDetail({ authenticated: true });
 
     expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /edit report/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit report" })).toHaveAttribute("href", "/pets/report-1/edit");
     expect(screen.queryByRole("button", { name: /delete report/i })).not.toBeInTheDocument();
   });
 

@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import axios from "axios";
 import {
   Bird,
   CalendarDays,
@@ -20,11 +21,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
+import { useAuth } from "@/auth/useAuth";
+import type { AuthContextValue } from "@/auth/AuthContext";
 import {
   type AnimalType,
   type AgeUnit,
   formatLocalCalendarDate,
+  LOST_AT_AFTER_REPORT_CREATION_MESSAGE,
   LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM,
   type LostReportFormField,
   validateLostReportForm,
@@ -33,7 +37,14 @@ import {
   normalizeSearchRadiusKm,
   type Coordinates,
 } from "@/components/reports/locationValidation";
-import { createLostReport, LostReportCreationError } from "@/services/lostReports";
+import {
+  createLostReport,
+  getLostReportForEdit,
+  LostReportCreationError,
+  type LostReportPhotoAction,
+  LostReportUpdateError,
+  updateLostReport,
+} from "@/services/lostReports";
 
 const animalTypes = [
   { value: "DOG", label: "Dog", Icon: Dog },
@@ -60,8 +71,12 @@ type ImageSelectionState = {
   feedback: string | null;
 };
 
-export function LostReportPage() {
+export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }) {
   const navigate = useNavigate();
+  const { id = "" } = useParams();
+  const authSession = useAuth();
+  const { hasAccessToken } = authSession;
+  const isEdit = mode === "edit";
   const [selectedLocation, setSelectedLocation] = useState<Coordinates | null>(null);
   const [searchRadiusKm, setSearchRadiusKm] = useState<number | null>(null);
   const [animalType, setAnimalType] = useState<AnimalType>("DOG");
@@ -72,6 +87,7 @@ export function LostReportPage() {
   const [lostDate, setLostDate] = useState("");
   const [lostTime, setLostTime] = useState("");
   const [ownerContactAllowed, setOwnerContactAllowed] = useState(false);
+  const [photoAction, setPhotoAction] = useState<LostReportPhotoAction>("KEEP");
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
   const [imageSelection, setImageSelection] = useState<ImageSelectionState>({
     accepted: null,
@@ -85,6 +101,27 @@ export function LostReportPage() {
   const requestInFlightRef = useRef(false);
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "success" | "uncertain">("idle");
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
+  const [editLoadResult, setEditLoadResult] = useState<{
+    key: string;
+    authSession: AuthContextValue;
+    status: "ready" | "notFound" | "error";
+  } | null>(null);
+  const [editBaseline, setEditBaseline] = useState<{
+    createdAt: string;
+    lostAt: string;
+    lostDate: string;
+    lostTime: string;
+    latitude: number;
+    longitude: number;
+    searchRadiusKm: number;
+  } | null>(null);
+
+  const originalSearchRadius = isEdit ? editBaseline?.searchRadiusKm : undefined;
+  const searchRadiusOptions = originalSearchRadius !== undefined
+    && !LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM.includes(originalSearchRadius as (typeof LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM)[number])
+    ? [...LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM, originalSearchRadius].sort((left, right) => left - right)
+    : LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM;
 
   const validationResult = validateLostReportForm(
     {
@@ -98,12 +135,59 @@ export function LostReportPage() {
       location: selectedLocation,
       searchRadiusKm,
     },
-    new Date(),
+    isEdit && editBaseline ? new Date(editBaseline.createdAt) : new Date(),
+    searchRadiusOptions,
+    isEdit ? 50 : 20,
+    isEdit ? LOST_AT_AFTER_REPORT_CREATION_MESSAGE : undefined,
   );
   const validationErrors: Partial<Record<LostReportFormField, string>> =
     validationResult.valid === false ? validationResult.errors : {};
   const getVisibleError = (field: LostReportFormField) =>
     validatedFields[field] ? validationErrors[field] : undefined;
+  const editRequestKey = `${id}:${hasAccessToken}`;
+
+  useEffect(() => {
+    if (!isEdit) return;
+    const controller = new AbortController();
+    getLostReportForEdit(id, controller.signal)
+      .then((report) => {
+        if (controller.signal.aborted) return;
+        const lostDateTime = new Date(report.lostAt);
+        const localDate = formatLocalCalendarDate(lostDateTime);
+        const localTime = `${String(lostDateTime.getHours()).padStart(2, "0")}:${String(lostDateTime.getMinutes()).padStart(2, "0")}`;
+        setTitle(report.title);
+        setDescription(report.description);
+        setAnimalType(report.animalType);
+        setApproxAge(report.approxAge === null ? "" : String(report.approxAge));
+        setAgeUnit(report.ageUnit ?? "");
+        setLostDate(localDate);
+        setLostTime(localTime);
+        setSelectedLocation({ latitude: report.latitude, longitude: report.longitude });
+        setSearchRadiusKm(report.searchRadiusKm);
+        setOwnerContactAllowed(report.ownerContactAllowed);
+        setPhotoAction("KEEP");
+        setImageSelection({ accepted: null, candidate: null, feedback: null });
+        setExistingPhotoUrl(report.photoUrl);
+        setEditBaseline({
+          createdAt: report.createdAt,
+          lostAt: report.lostAt,
+          lostDate: localDate,
+          lostTime: localTime,
+          latitude: report.latitude,
+          longitude: report.longitude,
+          searchRadiusKm: report.searchRadiusKm,
+        });
+        setEditLoadResult({ key: editRequestKey, authSession, status: "ready" });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const status = axios.isAxiosError(error) && error.response?.status === 404
+          ? "notFound"
+          : "error";
+        setEditLoadResult({ key: editRequestKey, authSession, status });
+      });
+    return () => controller.abort();
+  }, [authSession, editRequestKey, id, isEdit]);
   const markValidated = (...fields: LostReportFormField[]) => {
     setValidatedFields((current) => {
       const next = { ...current };
@@ -120,6 +204,10 @@ export function LostReportPage() {
       setSubmissionError("Wait for the selected photo preview to finish before submitting.");
       return;
     }
+    if (isEdit && photoAction === "REPLACE" && !imageSelection.accepted) {
+      setSubmissionError("Choose a valid replacement photograph before saving.");
+      return;
+    }
     if (!validationResult.valid) {
       setSubmissionError("Review the highlighted fields before submitting your report.");
       return;
@@ -129,11 +217,45 @@ export function LostReportPage() {
     setSubmissionError(null);
     setSubmissionStatus("submitting");
     try {
+      if (isEdit) {
+        const baseline = editBaseline;
+        const unchangedDateTime = baseline !== null
+          && lostDate === baseline.lostDate
+          && lostTime === baseline.lostTime;
+        const unchangedCoordinates = baseline !== null
+          && validationResult.value.location.latitude === baseline.latitude
+          && validationResult.value.location.longitude === baseline.longitude;
+        const unchangedRadius = baseline !== null
+          && validationResult.value.searchRadiusKm === baseline.searchRadiusKm;
+        await updateLostReport(id, {
+          title: validationResult.value.title,
+          description: validationResult.value.description,
+          animalType: validationResult.value.animalType,
+          lostAt: unchangedDateTime ? baseline.lostAt : validationResult.value.lostAt,
+          latitude: unchangedCoordinates ? baseline.latitude : validationResult.value.location.latitude,
+          longitude: unchangedCoordinates ? baseline.longitude : validationResult.value.location.longitude,
+          searchRadiusKm: unchangedRadius ? baseline.searchRadiusKm : validationResult.value.searchRadiusKm,
+          approxAge: validationResult.value.approxAge ?? null,
+          ageUnit: validationResult.value.ageUnit ?? null,
+          ownerContactAllowed,
+          photoAction,
+        }, photoAction === "REPLACE" ? imageSelection.accepted?.file : undefined);
+        navigate(`/pets/${id}`, { replace: true, state: { reportUpdated: true } });
+        return;
+      }
       await createLostReport({ ...validationResult.value, ownerContactAllowed }, imageSelection.accepted?.file);
       setImageSelection({ accepted: null, candidate: null, feedback: null });
       setSubmissionStatus("success");
     } catch (error) {
-      if (error instanceof LostReportCreationError && error.kind === "uncertain") {
+      if (isEdit) {
+        setSubmissionStatus(error instanceof LostReportUpdateError && error.kind === "uncertain" ? "uncertain" : "idle");
+        const message = error instanceof LostReportUpdateError
+          ? error.fieldErrors.length > 0
+            ? `${error.message} ${error.fieldErrors.map(({ field, message: detail }) => `${field}: ${detail}`).join("; ")}`
+            : error.message
+          : "The report could not be updated. Check your connection and try again.";
+        setSubmissionError(message);
+      } else if (error instanceof LostReportCreationError && error.kind === "uncertain") {
         setImageSelection({ accepted: null, candidate: null, feedback: null });
         setSubmissionStatus("uncertain");
         setSubmissionError(error.message);
@@ -216,6 +338,7 @@ export function LostReportPage() {
       if (current.candidate?.id !== candidate.id) return current;
       return { accepted: candidate, candidate: null, feedback: null };
     });
+    if (isEdit) setPhotoAction("REPLACE");
   };
 
   const handleCandidateError = (candidate: ImageResource) => {
@@ -246,6 +369,13 @@ export function LostReportPage() {
     imageInputRef.current?.focus();
   };
 
+  const stageEditPhotoAction = (action: LostReportPhotoAction) => {
+    currentCandidateIdRef.current = null;
+    setImageSelection({ accepted: null, candidate: null, feedback: null });
+    setPhotoAction(action);
+    imageInputRef.current?.focus();
+  };
+
   useLayoutEffect(() => {
     const activeResources = new Map<number, string>();
     if (imageSelection.accepted) {
@@ -271,6 +401,32 @@ export function LostReportPage() {
     }
   }, []);
 
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = isEdit ? "Edit lost animal report · RASTRO" : "Report a lost pet · RASTRO";
+    return () => { document.title = previousTitle; };
+  }, [isEdit]);
+
+  if (isEdit && (editLoadResult?.key !== editRequestKey || editLoadResult.authSession !== authSession)) {
+    return <PageContainer className="max-w-3xl py-16"><p role="status">Loading report for editing…</p></PageContainer>;
+  }
+  if (isEdit && editLoadResult.status !== "ready") {
+    const reportUnavailable = editLoadResult.status === "notFound";
+    return (
+      <PageContainer className="max-w-3xl py-16">
+        <section className={cn(card, "p-6")} role={reportUnavailable ? "status" : "alert"}>
+          <h1 className="text-2xl font-extrabold">{reportUnavailable ? "Report unavailable" : "Report could not be loaded"}</h1>
+          <p className="mt-3 text-muted-foreground">
+            {reportUnavailable
+              ? "This report does not exist, is no longer active, or is not yours to edit."
+              : "Check your connection and try again."}
+          </p>
+          <Link className="mt-5 inline-flex font-bold text-primary underline" to={`/pets/${id}`}>Return to report</Link>
+        </section>
+      </PageContainer>
+    );
+  }
+
   const animalTypeError = getVisibleError("animalType");
   const titleError = getVisibleError("title");
   const descriptionError = getVisibleError("description");
@@ -281,18 +437,19 @@ export function LostReportPage() {
   const locationError = getVisibleError("location");
   const searchRadiusError = getVisibleError("searchRadiusKm");
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Report a lost pet · RASTRO";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
   return (
     <PageContainer
       className="max-w-3xl pb-[var(--mobile-actions-offset)] pt-5 sm:pt-8 md:pb-16 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]"
     >
+      {isEdit ? (
+        <header className="mb-7">
+          <Link to={`/pets/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">Cancel and return to report</Link>
+          <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">Manage your report</p>
+          <h1 className="mt-2 text-4xl font-extrabold leading-tight">Edit lost animal report</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">Update the report details. The existing photograph will stay unchanged.</p>
+        </header>
+      ) : (
+      <>
       <header className="mb-7">
         <div className="flex items-baseline justify-between gap-4">
           <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
@@ -350,6 +507,8 @@ export function LostReportPage() {
           </span>
         </figcaption>
       </figure>
+      </>
+      )}
 
       {submissionStatus === "success" ? (
         <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="status" aria-live="polite">
@@ -364,10 +523,10 @@ export function LostReportPage() {
         </section>
       ) : submissionStatus === "uncertain" ? (
         <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="alert">
-          <h2 className="text-2xl font-extrabold">Creation could not be confirmed</h2>
+          <h2 className="text-2xl font-extrabold">{isEdit ? "Update could not be confirmed" : "Creation could not be confirmed"}</h2>
           <p className="mt-2 text-muted-foreground">{submissionError}</p>
-          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">
-            Return to reports
+          <button type="button" onClick={() => navigate(isEdit ? `/pets/${id}` : "/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">
+            {isEdit ? "Return to report" : "Return to reports"}
           </button>
         </section>
       ) : (
@@ -375,6 +534,76 @@ export function LostReportPage() {
       {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
       <fieldset disabled={submissionStatus === "submitting"} className="contents">
       <section className={cn(card, "mt-5 p-5 sm:p-7")} aria-labelledby="photos-title">
+        {isEdit ? (
+          <>
+            <CardHeading Icon={Camera} title="Report photograph" subtitle="Keep, replace or remove the current photograph." optional />
+            {existingPhotoUrl || imageSelection.accepted || imageSelection.candidate ? (
+              <div className="relative mt-5 h-56 w-full overflow-hidden rounded-2xl bg-card">
+                {existingPhotoUrl && photoAction !== "REPLACE" ? (
+                  <img
+                    src={existingPhotoUrl}
+                    alt="Existing lost report photograph"
+                    className={cn("absolute inset-0 h-full w-full object-contain", photoAction === "REMOVE" && "opacity-35")}
+                  />
+                ) : null}
+                {photoAction === "REPLACE" && imageSelection.accepted ? (
+                  <img
+                    src={imageSelection.accepted.objectUrl}
+                    alt={`Selected replacement photo: ${imageSelection.accepted.file.name}`}
+                    className="absolute inset-0 h-full w-full object-contain"
+                  />
+                ) : null}
+                {imageSelection.candidate ? (
+                  <img
+                    src={imageSelection.candidate.objectUrl}
+                    alt=""
+                    aria-hidden="true"
+                    onLoad={() => handleCandidateLoad(imageSelection.candidate!)}
+                    onError={() => handleCandidateError(imageSelection.candidate!)}
+                    className="absolute inset-0 h-full w-full object-contain opacity-0"
+                  />
+                ) : null}
+                {photoAction === "REMOVE" ? (
+                  <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 p-2 text-center text-sm font-bold">This photograph will be removed when you save.</span>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-5 rounded-2xl bg-accent p-5 text-sm text-muted-foreground">No photograph is currently attached to this report.</p>
+            )}
+            <input
+              ref={imageInputRef}
+              id="lost-report-photo"
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              aria-label={existingPhotoUrl ? "Choose replacement photo" : "Add photo"}
+              aria-invalid={imageSelection.feedback ? true : undefined}
+              onChange={handleImageSelection}
+              className="peer sr-only"
+            />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <label htmlFor="lost-report-photo" className="cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
+                {existingPhotoUrl ? "Choose replacement photo" : "Add photo"}
+              </label>
+              {imageSelection.candidate ? (
+                <button type="button" onClick={cancelImageReplacement} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Cancel photo preview</button>
+              ) : null}
+              {existingPhotoUrl && photoAction !== "REMOVE" ? (
+                <button type="button" onClick={() => stageEditPhotoAction("REMOVE")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Remove photo</button>
+              ) : null}
+              {existingPhotoUrl && photoAction === "REMOVE" ? (
+                <button type="button" onClick={() => stageEditPhotoAction("KEEP")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Keep existing photo</button>
+              ) : null}
+              {photoAction === "REPLACE" ? (
+                <button type="button" onClick={() => stageEditPhotoAction("KEEP")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">
+                  {existingPhotoUrl ? "Use original photo" : "Remove selected photo"}
+                </button>
+              ) : null}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG or WebP · Max. 5 MiB.</p>
+            {imageSelection.feedback ? <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{imageSelection.feedback}</p> : null}
+          </>
+        ) : (
+        <>
         <CardHeading Icon={Camera} title="Add a photo" subtitle="A clear face shot helps neighbours recognise them." optional />
         <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-primary/30 bg-accent/40 px-4 py-8 text-center">
           {!imageSelection.accepted && !imageSelection.candidate ? (
@@ -462,6 +691,8 @@ export function LostReportPage() {
             </p>
           ) : null}
         </div>
+        </>
+        )}
       </section>
 
       <section className={cn(card, "mt-4 p-5 sm:p-7")} aria-labelledby="details-title">
@@ -681,8 +912,9 @@ export function LostReportPage() {
           </div>
           <div className="mt-3">
             <LocationMapPicker
-              selectedLocation={selectedLocation}
-              searchRadiusKm={searchRadiusKm}
+          selectedLocation={selectedLocation}
+          searchRadiusKm={searchRadiusKm}
+          maxSearchRadiusKm={isEdit ? 50 : 20}
               onLocationChange={(location) => {
                 setSelectedLocation(location);
                 markValidated("location");
@@ -707,7 +939,7 @@ export function LostReportPage() {
               : `Neighbours within ${searchRadiusKm} km get alerted`}
           </p>
           <div className="mt-2 grid grid-cols-4 gap-1 rounded-full border border-border bg-card p-1">
-            {LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM.map((radius) => (
+            {searchRadiusOptions.map((radius) => (
               <label key={radius} className="cursor-pointer">
                 <input
                   className="peer sr-only"
@@ -764,12 +996,20 @@ export function LostReportPage() {
         className="fixed inset-x-0 bottom-[var(--mobile-actions-offset)] z-20 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-5 pt-8 sm:px-6 lg:bottom-0"
       >
         <div className="mx-auto flex max-w-3xl gap-2">
-          <button type="button" disabled className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Save draft</button>
+          {isEdit ? (
+            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate(`/pets/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
+          ) : (
+            <button type="button" disabled className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Save draft</button>
+          )}
           <button type="submit" disabled={submissionStatus !== "idle" || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
-            {submissionStatus === "submitting" ? "Creating report…" : "Continue"}
+            {submissionStatus === "submitting"
+              ? isEdit ? "Saving changes…" : "Creating report…"
+              : isEdit ? "Save changes" : "Continue"}
           </button>
         </div>
-        <p className="mt-2 text-center text-xs text-muted-foreground">Your contact details stay private until you choose to share them</p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          {isEdit ? "Your contact details stay hidden unless you allow signed-in visitors to view your phone number." : "Your contact details stay private until you choose to share them"}
+        </p>
       </div>
       </form>
       )}
