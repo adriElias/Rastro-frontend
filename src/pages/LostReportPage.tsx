@@ -71,6 +71,7 @@ export function LostReportPage() {
   const [ageUnit, setAgeUnit] = useState<AgeUnit | "">("");
   const [lostDate, setLostDate] = useState("");
   const [lostTime, setLostTime] = useState("");
+  const [ownerContactAllowed, setOwnerContactAllowed] = useState(false);
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
   const [imageSelection, setImageSelection] = useState<ImageSelectionState>({
     accepted: null,
@@ -128,7 +129,7 @@ export function LostReportPage() {
     setSubmissionError(null);
     setSubmissionStatus("submitting");
     try {
-      await createLostReport(validationResult.value, imageSelection.accepted?.file);
+      await createLostReport({ ...validationResult.value, ownerContactAllowed }, imageSelection.accepted?.file);
       setImageSelection({ accepted: null, candidate: null, feedback: null });
       setSubmissionStatus("success");
     } catch (error) {
@@ -159,6 +160,7 @@ export function LostReportPage() {
     setAgeUnit("");
     setLostDate("");
     setLostTime("");
+    setOwnerContactAllowed(false);
     setValidatedFields({});
     setImageSelection({ accepted: null, candidate: null, feedback: null });
     setSubmissionError(null);
@@ -737,6 +739,22 @@ export function LostReportPage() {
           </div>
           {searchRadiusError ? <p id="radius-error" className="mt-2 text-sm font-semibold text-destructive">{searchRadiusError}</p> : null}
         </fieldset>
+      </section>
+
+      <section className={cn(card, "mt-4 p-5 sm:p-7")} aria-labelledby="contact-permission-title">
+        <h2 id="contact-permission-title" className="text-xl font-bold">Contact permission</h2>
+        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+          <input
+            type="checkbox"
+            checked={ownerContactAllowed}
+            onChange={(event) => setOwnerContactAllowed(event.target.checked)}
+            className="mt-1 size-4 accent-primary"
+          />
+          <span>
+            I agree to show my phone number to signed-in visitors who choose to contact me about this report.
+            <span className="mt-1 block text-muted-foreground">Your number stays hidden unless you select this option.</span>
+          </span>
+        </label>
       </section>
 
       </fieldset>

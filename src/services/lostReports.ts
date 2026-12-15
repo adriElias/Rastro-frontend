@@ -5,7 +5,7 @@ import { apiClient } from "@/services/apiClient";
 export type CreateLostReportPayload = Pick<
   NormalizedLostReportForm,
   "title" | "description" | "animalType" | "lostAt" | "location" | "searchRadiusKm"
-> & Partial<Pick<NormalizedLostReportForm, "approxAge" | "ageUnit">>;
+> & Partial<Pick<NormalizedLostReportForm, "approxAge" | "ageUnit">> & { ownerContactAllowed?: boolean };
 
 export type LostReportResponse = {
   id: string;
@@ -22,6 +22,35 @@ export type LostReportResponse = {
   status: string;
   createdAt: string;
 };
+
+export type LostReport = {
+  id: string;
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  lostAt: string;
+  searchRadiusKm: number;
+  photoUrl: string | null;
+  status: string;
+  createdAt: string;
+  approximateLatitude: number;
+  approximateLongitude: number;
+  isOwner: boolean;
+};
+
+export type LostReportPage = {
+  content: LostReport[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+};
+
+export type LostReportContact = { phoneNumber: string | null };
 
 type ApiErrorResponse = {
   code?: string;
@@ -119,6 +148,7 @@ export async function createLostReport(
     latitude: report.location.latitude,
     longitude: report.location.longitude,
     searchRadiusKm: report.searchRadiusKm,
+    ownerContactAllowed: report.ownerContactAllowed === true,
     ...(report.approxAge !== undefined && report.ageUnit !== undefined
       ? { approxAge: report.approxAge, ageUnit: report.ageUnit }
       : {}),
@@ -133,4 +163,32 @@ export async function createLostReport(
   } catch (error) {
     throw mapCreationError(error);
   }
+}
+
+export async function listLostReports(
+  page = 0,
+  size = 12,
+  signal?: AbortSignal,
+): Promise<LostReportPage> {
+  const response = await apiClient.get<LostReportPage>("/v1/lost-reports", {
+    params: { page, size },
+    signal,
+  });
+  return response.data;
+}
+
+export async function getLostReport(id: string, signal?: AbortSignal): Promise<LostReport> {
+  const response = await apiClient.get<LostReport>(`/v1/lost-reports/${encodeURIComponent(id)}`, { signal });
+  return response.data;
+}
+
+export async function getLostReportContact(
+  id: string,
+  signal?: AbortSignal,
+): Promise<LostReportContact> {
+  const response = await apiClient.get<LostReportContact>(
+    `/v1/lost-reports/${encodeURIComponent(id)}/contact`,
+    { signal },
+  );
+  return response.data;
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Bell,
@@ -13,11 +13,11 @@ import { PetCard } from "@/components/pets/pet-card";
 import {
   communityStats,
   getPet,
-  pets,
   successStories,
 } from "@/lib/data";
 import { action, card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { listLostReports, type LostReport } from "@/services/lostReports";
 
 function SectionHeading({
   eyebrow,
@@ -51,7 +51,6 @@ function SectionHeading({
 export function StatsBand() {
   const stats = [
     { label: "Pets reunited", value: communityStats.reunited, tone: "text-success" },
-    { label: "Active reports", value: communityStats.activeReports, tone: "text-primary" },
     {
       label: "Sightings this week",
       value: communityStats.sightingsThisWeek,
@@ -90,32 +89,50 @@ export function StatsBand() {
 }
 
 export function RecentlyLost() {
-  const recent = pets.filter((pet) => pet.status !== "reunited").slice(0, 8);
+  const [recent, setRecent] = useState<LostReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listLostReports(0, 4, controller.signal)
+      .then((result) => setRecent(result.content))
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <SectionHeading
-        eyebrow="Near you"
-        title="Recently reported"
-        description="Every share and sighting brings them one step closer to home."
+        eyebrow="Lost animal reports"
+        title="Recently lost pets"
+        description="The latest active lost pet reports from the Rastro community."
         action={
           <Link to="/lost" className={action({ variant: "outline" })}>
-            View all
+            See all
             <ArrowRight aria-hidden="true" />
           </Link>
         }
       />
-      <div className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-6 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        {recent.map((pet, index) => (
-          <Reveal
-            key={pet.id}
-            delay={index * 60}
-            className="w-72 shrink-0 snap-start"
-          >
-            <PetCard pet={pet} className="h-full" />
-          </Reveal>
-        ))}
-      </div>
+      {loading ? <p className="mt-8 text-muted-foreground" role="status">Loading recent reports…</p> : null}
+      {error ? <p className="mt-8 text-destructive" role="alert">Recent reports could not be loaded.</p> : null}
+      {!loading && !error && recent.length === 0 ? (
+        <p className="mt-8 text-muted-foreground">There are no active lost reports yet.</p>
+      ) : null}
+      {!loading && !error && recent.length > 0 ? (
+        <div className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-6 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          {recent.map((report, index) => (
+            <Reveal key={report.id} delay={index * 60} className="w-72 shrink-0 snap-start">
+              <PetCard report={report} className="h-full" />
+            </Reveal>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
