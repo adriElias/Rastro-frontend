@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import * as lostReports from "@/services/lostReports";
 import { LostReportDetailPage } from "@/pages/LostReportDetailPage";
+import { LostReportsPage } from "@/pages/LostReportsPage";
 
 vi.mock("@/components/reports/ReadOnlyLocationMap", () => ({
   ReadOnlyLocationMap: ({ location, radiusKm }: { location: { latitude: number; longitude: number }; radiusKm: number }) => (
@@ -81,6 +82,7 @@ describe("LostReportDetailPage", () => {
 
     expect(await screen.findByRole("button", { name: "Contact owner" })).toBeEnabled();
     expect(screen.queryByRole("link", { name: "Edit report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete report" })).not.toBeInTheDocument();
     expect(contact).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Contact owner" }));
 
@@ -114,13 +116,82 @@ describe("LostReportDetailPage", () => {
     expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument();
   });
 
-  it("shows the owner-only edit action without exposing delete before Block D", async () => {
+  it("shows edit and delete actions only to the report owner", async () => {
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
+    vi.spyOn(lostReports, "listLostReports").mockResolvedValue({
+      content: [], page: 0, size: 12, totalElements: 0, totalPages: 0, first: true, last: true,
+    });
     renderDetail({ authenticated: true });
 
     expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit report" })).toHaveAttribute("href", "/pets/report-1/edit");
-    expect(screen.queryByRole("button", { name: /delete report/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Delete report" })).toBeInTheDocument();
+  });
+
+  it("requires confirmation and navigates to the listing after deletion", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
+    let resolveDeletion!: () => void;
+    const remove = vi.spyOn(lostReports, "deleteLostReport").mockReturnValue(new Promise((resolve) => {
+      resolveDeletion = resolve;
+    }));
+    render(
+      <AuthContext.Provider value={{ hasAccessToken: true, setAccessToken: () => true, logout: () => undefined }}>
+        <MemoryRouter initialEntries={["/pets/report-1"]}>
+          <Routes>
+            <Route path="/pets/:id" element={<LostReportDetailPage />} />
+            <Route path="/lost" element={<LostReportsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("permanent");
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(remove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" }));
+    expect(await screen.findByRole("button", { name: "Deleting report…" })).toBeDisabled();
+    resolveDeletion();
+    await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    expect(await screen.findByRole("status")).toHaveTextContent("Report deleted successfully.");
+  });
+
+  it("preserves the report and avoids retrying automatically after an uncertain deletion", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
+    const remove = vi.spyOn(lostReports, "deleteLostReport").mockRejectedValue(
+      new lostReports.LostReportDeletionError(
+        "The deletion outcome could not be confirmed. Do not retry; check the report listing before taking further action.",
+        "uncertain",
+      ),
+    );
+    renderDetail({ authenticated: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be confirmed");
+    expect(screen.getByRole("heading", { name: report.title })).toBeInTheDocument();
+    expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it("shows moderation conflict feedback without removing the current report", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
+    const remove = vi.spyOn(lostReports, "deleteLostReport").mockRejectedValue(
+      new lostReports.LostReportDeletionError(
+        "This report cannot be deleted because it has moderation history.",
+        "conflict",
+      ),
+    );
+    renderDetail({ authenticated: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("moderation history");
+    expect(screen.getByRole("heading", { name: report.title })).toBeInTheDocument();
+    expect(remove).toHaveBeenCalledOnce();
   });
 
   it("shows a not-found state", async () => {

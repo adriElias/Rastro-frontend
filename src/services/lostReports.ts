@@ -85,6 +85,20 @@ export type UpdateLostReportPayload = {
 
 export type LostReportUpdateFailureKind = "recoverable" | "rejected" | "uncertain";
 
+export type LostReportDeletionFailureKind = "recoverable" | "rejected" | "conflict" | "uncertain";
+
+export class LostReportDeletionError extends Error {
+  readonly kind: LostReportDeletionFailureKind;
+  readonly code?: string;
+
+  constructor(message: string, kind: LostReportDeletionFailureKind, code?: string) {
+    super(message);
+    this.name = "LostReportDeletionError";
+    this.kind = kind;
+    this.code = code;
+  }
+}
+
 export class LostReportUpdateError extends Error {
   readonly status?: number;
   readonly code?: string;
@@ -294,6 +308,47 @@ export async function updateLostReport(
     }
     throw new LostReportUpdateError(
       "The update outcome could not be confirmed. Do not submit the same update again yet.",
+      "uncertain",
+    );
+  }
+}
+
+export async function deleteLostReport(id: string): Promise<void> {
+  try {
+    await apiClient.delete(`/v1/lost-reports/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (axios.isAxiosError<ApiErrorResponse>(error)) {
+      const status = error.response?.status;
+      const code = error.response?.data?.code;
+      if (code === "REPORT_DELETION_UNCERTAIN" || !error.response || status! >= 500) {
+        throw new LostReportDeletionError(
+          "The deletion outcome could not be confirmed. Do not retry; check the report listing before taking further action.",
+          "uncertain",
+          code,
+        );
+      }
+      if (status === 409) {
+        throw new LostReportDeletionError(
+          "This report cannot be deleted because it has moderation history.",
+          "conflict",
+          code,
+        );
+      }
+      if (status === 404 || status === 401) {
+        throw new LostReportDeletionError(
+          status === 404 ? "This report is no longer available for deletion." : "Your session is no longer authorized. Sign in again.",
+          "rejected",
+          code,
+        );
+      }
+      throw new LostReportDeletionError(
+        "The report could not be deleted. Check your connection and try again.",
+        "recoverable",
+        code,
+      );
+    }
+    throw new LostReportDeletionError(
+      "The deletion outcome could not be confirmed. Do not retry; check the report listing before taking further action.",
       "uncertain",
     );
   }
