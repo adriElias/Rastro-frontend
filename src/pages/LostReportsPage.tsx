@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { PageContainer, PageHeader } from "@/components/layout/page-parts";
 import { PetCard } from "@/components/pets/pet-card";
 import { action } from "@/lib/ui";
@@ -10,6 +10,8 @@ const PAGE_SIZE = 12;
 const VISIBLE_PAGE_COUNT = 5;
 
 export function LostReportsPage() {
+  const location = useLocation();
+  const reportDeleted = (location.state as { reportDeleted?: boolean } | null)?.reportDeleted === true;
   const [searchParams, setSearchParams] = useSearchParams();
   const page = useMemo(() => {
     const parsed = Number(searchParams.get("page") ?? "0");
@@ -61,6 +63,7 @@ export function LostReportsPage() {
         title="Lost pets"
         description="Browse active reports from pet owners looking for help."
       />
+      {reportDeleted ? <p className="mt-4 rounded-2xl border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success" role="status">Report deleted successfully.</p> : null}
       <p className="mt-6 text-sm font-semibold text-muted-foreground" aria-live="polite">
         {result ? `${result.totalElements} ${result.totalElements === 1 ? "report" : "reports"}` : " "}
       </p>

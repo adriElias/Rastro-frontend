@@ -3,6 +3,7 @@ import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { apiClient } from "@/services/apiClient";
 import {
   createLostReport,
+  deleteLostReport,
   getLostReport,
   getLostReportContact,
   getLostReportForEdit,
@@ -121,6 +122,25 @@ describe("createLostReport", () => {
 });
 
 describe("lost report read API", () => {
+  it("sends a typed DELETE request for the selected report", async () => {
+    const adapter = vi.fn(async (config) => ({
+      data: "",
+      status: 204,
+      statusText: "No Content",
+      headers: {},
+      config,
+    }));
+    const originalAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+
+    try {
+      await deleteLostReport("report/1");
+      expect(adapter.mock.calls[0][0].method).toBe("delete");
+      expect(adapter.mock.calls[0][0].url).toBe("/v1/lost-reports/report%2F1");
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+    }
+  });
   it("requests only the requested page and maps detail/contact to their API resources", async () => {
     const adapter = vi.fn(async (config) => ({
       data: config.url?.endsWith("/contact")
