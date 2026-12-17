@@ -114,7 +114,7 @@ describe("AppRouter report routes", () => {
 
   it.each(["/report/lost", "/report/found"])(
     "allows an authenticated visit to %s",
-    (destination) => {
+    async (destination) => {
       const { container } = renderRouter({
         entries: [destination],
         authenticated: true,
@@ -126,10 +126,17 @@ describe("AppRouter report routes", () => {
         expect(
           content.getByRole("heading", { level: 1, name: /let's bring them back home/i }),
         ).toBeInTheDocument();
+        fireEvent.click(content.getByRole("link", { name: "Back to report types" }));
+        await waitFor(() => expect(content.getByTestId("current-path")).toHaveTextContent("/report"));
+        expect(content.getByRole("heading", { name: "What happened?" })).toBeInTheDocument();
       } else {
         expect(
-          content.getByRole("heading", { name: "Página todavía no disponible" }),
+          content.getByRole("heading", { name: "Report a Found Pet" }),
         ).toBeInTheDocument();
+        const backLink = content.getByRole("link", { name: "Back to report types" });
+        expect(backLink).toHaveAttribute("href", "/report");
+        fireEvent.click(backLink);
+        await waitFor(() => expect(content.getByTestId("current-path")).toHaveTextContent("/report"));
       }
     },
   );

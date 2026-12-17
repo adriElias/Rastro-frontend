@@ -8,7 +8,6 @@ import {
   ChevronDown,
   Clock3,
   Dog,
-  ImagePlus,
   MapPin,
   PawPrint,
   Rabbit,
@@ -16,11 +15,18 @@ import {
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-parts";
 import { LocationMapPicker } from "@/components/reports/LocationMapPicker";
+import { ContactConsentField } from "@/components/reports/ContactConsentField";
+import { BackToReportTypesLink } from "@/components/reports/BackToReportTypesLink";
+import { ReportPhotoField } from "@/components/reports/ReportPhotoField";
+import { CurrentLocationButton } from "@/components/reports/CurrentLocationButton";
+import { ReportHeroImage } from "@/components/reports/ReportHeroImage";
+import { SearchRadiusSelector } from "@/components/reports/SearchRadiusSelector";
 import { validateImageMetadata } from "@/components/reports/imageValidation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { useCurrentLocation } from "@/hooks/useCurrentLocation";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import type { AuthContextValue } from "@/auth/AuthContext";
@@ -33,10 +39,7 @@ import {
   type LostReportFormField,
   validateLostReportForm,
 } from "@/components/reports/lostReportValidation";
-import {
-  normalizeSearchRadiusKm,
-  type Coordinates,
-} from "@/components/reports/locationValidation";
+import type { Coordinates } from "@/components/reports/locationValidation";
 import {
   createLostReport,
   getLostReportForEdit,
@@ -87,6 +90,8 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   const [lostDate, setLostDate] = useState("");
   const [lostTime, setLostTime] = useState("");
   const [ownerContactAllowed, setOwnerContactAllowed] = useState(false);
+  const [creationPhoto, setCreationPhoto] = useState<File | null>(null);
+  const [creationPhotoPending, setCreationPhotoPending] = useState(false);
   const [photoAction, setPhotoAction] = useState<LostReportPhotoAction>("KEEP");
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
   const [imageSelection, setImageSelection] = useState<ImageSelectionState>({
@@ -195,12 +200,16 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       return next;
     });
   };
+  const currentLocation = useCurrentLocation((coordinates) => {
+    setSelectedLocation(coordinates);
+    markValidated("location");
+  });
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (requestInFlightRef.current || submissionStatus !== "idle") return;
     markValidated("animalType", "title", "description", "approxAge", "ageUnit", "lostDate", "lostTime", "location", "searchRadiusKm");
-    if (imageSelection.candidate) {
+    if ((isEdit && imageSelection.candidate) || (!isEdit && creationPhotoPending)) {
       setSubmissionError("Wait for the selected photo preview to finish before submitting.");
       return;
     }
@@ -243,7 +252,8 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         navigate(`/pets/${id}`, { replace: true, state: { reportUpdated: true } });
         return;
       }
-      await createLostReport({ ...validationResult.value, ownerContactAllowed }, imageSelection.accepted?.file);
+      await createLostReport({ ...validationResult.value, ownerContactAllowed }, creationPhoto ?? undefined);
+      setCreationPhoto(null);
       setImageSelection({ accepted: null, candidate: null, feedback: null });
       setSubmissionStatus("success");
     } catch (error) {
@@ -256,6 +266,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
           : "The report could not be updated. Check your connection and try again.";
         setSubmissionError(message);
       } else if (error instanceof LostReportCreationError && error.kind === "uncertain") {
+        setCreationPhoto(null);
         setImageSelection({ accepted: null, candidate: null, feedback: null });
         setSubmissionStatus("uncertain");
         setSubmissionError(error.message);
@@ -283,6 +294,8 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
     setLostDate("");
     setLostTime("");
     setOwnerContactAllowed(false);
+    setCreationPhoto(null);
+    setCreationPhotoPending(false);
     setValidatedFields({});
     setImageSelection({ accepted: null, candidate: null, feedback: null });
     setSubmissionError(null);
@@ -360,12 +373,6 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   const cancelImageReplacement = () => {
     currentCandidateIdRef.current = null;
     setImageSelection((current) => ({ ...current, candidate: null, feedback: null }));
-    imageInputRef.current?.focus();
-  };
-
-  const removeImages = () => {
-    currentCandidateIdRef.current = null;
-    setImageSelection({ accepted: null, candidate: null, feedback: null });
     imageInputRef.current?.focus();
   };
 
@@ -451,7 +458,8 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       ) : (
       <>
       <header className="mb-7">
-        <div className="flex items-baseline justify-between gap-4">
+        <BackToReportTypesLink />
+        <div className="mt-5 flex items-baseline justify-between gap-4">
           <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
             Report a lost pet
           </p>
@@ -487,26 +495,13 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         </p>
       </section>
 
-      <figure className="relative overflow-hidden rounded-3xl border border-border bg-accent shadow-[var(--shadow-soft)]">
-        <img
-          src="/images/lost-report-hero.png"
-          alt="Illustration of a person on their phone thinking of their golden retriever, with a path leading home"
-          className="block aspect-[16/8.4] w-full object-cover"
-        />
-        <div className="absolute right-3 top-3 flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3 py-2 text-xs font-bold shadow-sm backdrop-blur-md">
-          <span className="size-2 rounded-full bg-success shadow-[0_0_0_3px_rgb(76_170_106/20%)]" />
-          <span>Last update · just now</span>
-        </div>
-        <figcaption className="absolute bottom-3 left-3 flex items-center gap-2 rounded-2xl bg-card px-3 py-2 shadow-lg">
-          <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success">
-            <PawPrint className="size-4" aria-hidden="true" />
-          </span>
-          <span>
-            <strong className="block text-sm font-extrabold">87% found</strong>
-            <span className="text-xs text-muted-foreground">within the first week</span>
-          </span>
-        </figcaption>
-      </figure>
+      <ReportHeroImage
+        src="/images/lost-report-hero.png"
+        alt="Illustration of a person on their phone thinking of their golden retriever, with a path leading home"
+        status="Last update · just now"
+        captionTitle="87% found"
+        captionDescription="within the first week"
+      />
       </>
       )}
 
@@ -533,7 +528,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="contents [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
       {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
       <fieldset disabled={submissionStatus === "submitting"} className="contents">
-      <section className={cn(card, "mt-5 p-5 sm:p-7")} aria-labelledby="photos-title">
+      <section className={isEdit ? cn(card, "mt-5 p-5 sm:p-7") : "contents"} aria-labelledby="photos-title">
         {isEdit ? (
           <>
             <CardHeading Icon={Camera} title="Report photograph" subtitle="Keep, replace or remove the current photograph." optional />
@@ -603,95 +598,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
             {imageSelection.feedback ? <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{imageSelection.feedback}</p> : null}
           </>
         ) : (
-        <>
-        <CardHeading Icon={Camera} title="Add a photo" subtitle="A clear face shot helps neighbours recognise them." optional />
-        <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-primary/30 bg-accent/40 px-4 py-8 text-center">
-          {!imageSelection.accepted && !imageSelection.candidate ? (
-            <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <ImagePlus className="size-6" aria-hidden="true" />
-            </span>
-          ) : null}
-          <strong className="mt-3 font-heading text-lg">Upload a photo</strong>
-          <span id="image-selection-help" className="mt-1 text-sm text-muted-foreground">
-            JPG, PNG or WebP · Max. 5 MiB
-          </span>
-          <input
-            ref={imageInputRef}
-            id="lost-report-photo"
-            type="file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            aria-label={imageSelection.accepted ? "Replace photo" : "Choose from gallery"}
-            aria-invalid={imageSelection.feedback ? true : undefined}
-            aria-describedby={imageSelection.feedback
-              ? "image-selection-help image-selection-error"
-              : "image-selection-help"}
-            onChange={handleImageSelection}
-            className="peer sr-only"
-          />
-          <label
-            htmlFor="lost-report-photo"
-            className="mt-4 cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
-          >
-            {imageSelection.accepted ? "Replace photo" : "Choose from gallery"}
-          </label>
-          {imageSelection.accepted || imageSelection.candidate ? (
-            <div className="mt-4 w-full">
-              <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-card">
-                {[imageSelection.accepted, imageSelection.candidate]
-                  .filter((resource): resource is ImageResource => resource !== null)
-                  .map((resource) => {
-                    const isCandidate = resource.id === imageSelection.candidate?.id;
-                    return (
-                      <img
-                        key={resource.id}
-                        src={resource.objectUrl}
-                        alt={isCandidate ? "" : `Selected photo: ${resource.file.name}`}
-                        aria-hidden={isCandidate || undefined}
-                        onLoad={isCandidate ? () => handleCandidateLoad(resource) : undefined}
-                        onError={isCandidate ? () => handleCandidateError(resource) : undefined}
-                        className={cn(
-                          "absolute inset-0 h-full w-full object-contain",
-                          isCandidate && "pointer-events-none opacity-0",
-                        )}
-                      />
-                    );
-                  })}
-              </div>
-              {imageSelection.accepted ? (
-                <p className="mt-2 text-sm font-semibold" role="status">
-                  Accepted photo: {imageSelection.accepted.file.name}
-                </p>
-              ) : null}
-              {imageSelection.candidate ? (
-                <p className="mt-2 text-sm text-muted-foreground" role="status">
-                  Loading photo preview: {imageSelection.candidate.file.name}
-                </p>
-              ) : null}
-              {imageSelection.accepted && imageSelection.candidate ? (
-                <button
-                  type="button"
-                  onClick={cancelImageReplacement}
-                  className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  Cancel replacement
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={removeImages}
-                className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                Remove photo
-              </button>
-            </div>
-          ) : null}
-          {imageSelection.feedback ? (
-            <p id="image-selection-error" role="alert" className="mt-3 text-sm font-semibold text-destructive">
-              {imageSelection.feedback}
-            </p>
-          ) : null}
-        </div>
-        </>
+          <ReportPhotoField value={creationPhoto} onFileChange={setCreationPhoto} onPendingChange={setCreationPhotoPending} />
         )}
       </section>
 
@@ -912,82 +819,37 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
           </div>
           <div className="mt-3">
             <LocationMapPicker
-          selectedLocation={selectedLocation}
-          searchRadiusKm={searchRadiusKm}
-          maxSearchRadiusKm={isEdit ? 50 : 20}
+              selectedLocation={selectedLocation}
+              searchRadiusKm={searchRadiusKm}
+              maxSearchRadiusKm={isEdit ? 50 : 20}
               onLocationChange={(location) => {
+                currentLocation.cancelPendingRequest();
                 setSelectedLocation(location);
                 markValidated("location");
               }}
             />
           </div>
-          <button type="button" disabled className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-extrabold text-info disabled:cursor-not-allowed disabled:opacity-80"><MapPin className="size-4" aria-hidden="true" />Use my current location</button>
+          {!isEdit ? (
+            <CurrentLocationButton
+              isLoading={currentLocation.isLoading}
+              error={currentLocation.error}
+              onRequest={currentLocation.requestCurrentLocation}
+            />
+          ) : null}
           <p id="location-help" className="mt-2 text-xs text-muted-foreground">Only an approximate area is shown publicly</p>
           {locationError ? <p id="location-error" className="mt-2 text-sm font-semibold text-destructive">{locationError}</p> : null}
         </fieldset>
-        <fieldset
-          className="mt-6"
-          role="radiogroup"
-          aria-label="Search radius"
-          aria-invalid={searchRadiusError ? true : undefined}
-          aria-describedby={searchRadiusError ? "radius-description radius-error" : "radius-description"}
-        >
-          <legend className="text-sm font-bold">Search radius</legend>
-          <p id="radius-description" className="mt-1 text-xs text-muted-foreground">
-            {searchRadiusKm === null
-              ? "Choose a radius to alert nearby neighbours."
-              : `Neighbours within ${searchRadiusKm} km get alerted`}
-          </p>
-          <div className="mt-2 grid grid-cols-4 gap-1 rounded-full border border-border bg-card p-1">
-            {searchRadiusOptions.map((radius) => (
-              <label key={radius} className="cursor-pointer">
-                <input
-                  className="peer sr-only"
-                  type="radio"
-                  name="searchRadiusKm"
-                  value={radius}
-                  checked={searchRadiusKm === radius}
-                  required
-                  aria-invalid={searchRadiusError ? true : undefined}
-                  aria-describedby={searchRadiusError ? "radius-description radius-error" : "radius-description"}
-                  onBlur={() => markValidated("searchRadiusKm")}
-                  onChange={() => {
-                    const normalizedRadius = normalizeSearchRadiusKm(radius);
-                    if (normalizedRadius !== null) setSearchRadiusKm(normalizedRadius);
-                  }}
-                />
-                <span
-                  className={cn(
-                    "flex h-10 items-center justify-center rounded-full text-xs font-extrabold transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-ring/30",
-                    searchRadiusKm === radius
-                      ? "bg-primary text-primary-foreground shadow-[var(--shadow-lift)]"
-                      : "text-foreground hover:bg-muted",
-                  )}
-                >
-                  {radius} km
-                </span>
-              </label>
-            ))}
-          </div>
-          {searchRadiusError ? <p id="radius-error" className="mt-2 text-sm font-semibold text-destructive">{searchRadiusError}</p> : null}
-        </fieldset>
+        <SearchRadiusSelector
+          selectedRadiusKm={searchRadiusKm}
+          options={searchRadiusOptions}
+          maximumRadiusKm={isEdit ? 50 : 20}
+          error={searchRadiusError}
+          onRadiusChange={setSearchRadiusKm}
+          onBlur={() => markValidated("searchRadiusKm")}
+        />
       </section>
 
-      <section className={cn(card, "mt-4 p-5 sm:p-7")} aria-labelledby="contact-permission-title">
-        <h2 id="contact-permission-title" className="text-xl font-bold">Contact permission</h2>
-        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
-          <input
-            type="checkbox"
-            checked={ownerContactAllowed}
-            onChange={(event) => setOwnerContactAllowed(event.target.checked)}
-            className="mt-1 size-4 accent-primary"
-          />
-          <span>
-            I agree to show my phone number to signed-in visitors who choose to contact me about this report.
-            <span className="mt-1 block text-muted-foreground">Your number stays hidden unless you select this option.</span>
-          </span>
-        </label>
-      </section>
+      <ContactConsentField checked={ownerContactAllowed} onChange={setOwnerContactAllowed} />
 
       </fieldset>
       <div
@@ -1001,7 +863,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
           ) : (
             <button type="button" disabled className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Save draft</button>
           )}
-          <button type="submit" disabled={submissionStatus !== "idle" || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
+          <button type="submit" disabled={submissionStatus !== "idle" || Boolean(isEdit ? imageSelection.candidate : creationPhotoPending)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
             {submissionStatus === "submitting"
               ? isEdit ? "Saving changes…" : "Creating report…"
               : isEdit ? "Save changes" : "Continue"}

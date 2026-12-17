@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -195,6 +195,7 @@ describe("LostReportPage", () => {
     ).toBeInTheDocument();
     expect(content.getByRole("progressbar", { name: /step 1 of 4/i })).toBeInTheDocument();
     expect(content.getByText("Step 1 of 4")).toBeInTheDocument();
+    expect(content.getByRole("link", { name: "Back to report types" })).toHaveAttribute("href", "/report");
   });
 
   it("renders the main report sections and original hero illustration", () => {
@@ -287,6 +288,29 @@ describe("LostReportPage", () => {
       else expect(fiveKmOption).not.toBeChecked();
     },
   );
+
+  it("toggles the selected search radius without changing the selected coordinates", () => {
+    const { container } = renderPage();
+    const content = within(container);
+    const map = content.getByRole("region", { name: "Lost report location map" });
+    const fiveKm = content.getByRole("radio", { name: "5 km" });
+
+    fireEvent.click(content.getByRole("button", { name: "Simulate map selection" }));
+    fireEvent.click(content.getByRole("radio", { name: "10 km" }));
+    expect(map).toHaveAttribute("data-search-radius", "10");
+    fireEvent.click(content.getByRole("radio", { name: "10 km" }));
+    expect(content.getByRole("radio", { name: "10 km" })).not.toBeChecked();
+    expect(map).toHaveAttribute("data-search-radius", "none");
+    expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
+
+    fireEvent.click(fiveKm);
+    expect(fiveKm).toBeChecked();
+    expect(map).toHaveAttribute("data-search-radius", "5");
+    fireEvent.click(fiveKm);
+    expect(fiveKm).not.toBeChecked();
+    expect(map).toHaveAttribute("data-search-radius", "none");
+    expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
+  });
 
   it("allows choosing radius before location and preserves each value when the other changes", () => {
     const { container } = renderPage();
@@ -1437,6 +1461,50 @@ describe("LostReportPage image preview lifecycle", () => {
 describe("LostReportPage creation flow", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("sets the LOST creation location from browser geolocation while preserving the chosen radius", async () => {
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+    const secureContextDescriptor = Object.getOwnPropertyDescriptor(window, "isSecureContext");
+    const successCallbacks: PositionCallback[] = [];
+    const getCurrentPosition = vi.fn((success: PositionCallback) => { successCallbacks.push(success); });
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition } as unknown as Geolocation,
+    });
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    const create = mockCreation();
+    const { container } = renderPage();
+    completeReportForm(container);
+    const content = within(container);
+    const locationButton = content.getByRole("button", { name: "Use my current location" });
+    const map = content.getByRole("region", { name: "Lost report location map" });
+
+    try {
+      expect(locationButton).toBeEnabled();
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      fireEvent.click(locationButton);
+      expect(getCurrentPosition).toHaveBeenCalledOnce();
+      await act(async () => successCallbacks[0]?.({
+        coords: { latitude: 40.12345678, longitude: -74.9876543 } as GeolocationCoordinates,
+        timestamp: Date.now(),
+      } as GeolocationPosition));
+
+      expect(map).toHaveAttribute("data-selected-location", "40.123457,-74.987654");
+      expect(map).toHaveAttribute("data-search-radius", "5");
+      expect(create).not.toHaveBeenCalled();
+      fireEvent.click(content.getByRole("button", { name: "Continue" }));
+      await waitFor(() => expect(create).toHaveBeenCalledOnce());
+      expect(create.mock.calls[0][0]).toMatchObject({
+        location: { latitude: 40.123457, longitude: -74.987654 },
+        searchRadiusKm: 5,
+      });
+    } finally {
+      if (navigatorDescriptor) Object.defineProperty(navigator, "geolocation", navigatorDescriptor);
+      else delete (navigator as Navigator & { geolocation?: Geolocation }).geolocation;
+      if (secureContextDescriptor) Object.defineProperty(window, "isSecureContext", secureContextDescriptor);
+      else delete (window as Window & { isSecureContext?: boolean }).isSecureContext;
+    }
+  });
+
   function mockCreation() {
     return vi.spyOn(lostReports, "createLostReport").mockResolvedValue({
       id: "report-123",
@@ -1466,6 +1534,19 @@ describe("LostReportPage creation flow", () => {
     expect(create).not.toHaveBeenCalled();
     expect(within(container).getByText("Enter a report title")).toBeInTheDocument();
     expect(within(container).getByText("Select a valid location")).toBeInTheDocument();
+  });
+
+  it("requires a search radius again after the selected radius is cleared", async () => {
+    const create = mockCreation();
+    const { container } = renderPage();
+    completeReportForm(container);
+    const content = within(container);
+    fireEvent.click(content.getByRole("radio", { name: "5 km" }));
+
+    fireEvent.click(content.getByRole("button", { name: "Continue" }));
+
+    expect(create).not.toHaveBeenCalled();
+    expect(content.getByText("Select a supported search radius")).toBeInTheDocument();
   });
 
   it("blocks submission until the selected photo preview is accepted", async () => {
