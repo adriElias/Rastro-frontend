@@ -16,10 +16,11 @@ const validInput = {
 describe("validateFoundReportForm", () => {
   it("normalizes valid found data and leaves age optional", () => {
     const result = validateFoundReportForm(validInput, new Date("2026-12-16T10:00:00Z"));
+    const expectedFoundAt = new Date(2026, 11, 15, 17, 30).toISOString();
 
     expect(result.valid).toBe(true);
     if (result.valid) {
-      expect(result.value.foundAt).toBe("2026-12-15T16:30:00.000Z");
+      expect(result.value.foundAt).toBe(expectedFoundAt);
       expect(result.value.searchRadiusKm).toBe(5);
       expect(result.value).not.toHaveProperty("approxAge");
     }
