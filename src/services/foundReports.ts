@@ -1,0 +1,96 @@
+import axios from "axios";
+import type { AgeUnit, AnimalType } from "@/components/reports/lostReportValidation";
+import type { NormalizedFoundReportForm } from "@/components/reports/foundReportValidation";
+import { apiClient } from "@/services/apiClient";
+
+export type CreateFoundReportPayload = Pick<NormalizedFoundReportForm,
+  "title" | "description" | "animalType" | "foundAt" | "location" | "searchRadiusKm">
+  & Partial<Pick<NormalizedFoundReportForm, "approxAge" | "ageUnit">>
+  & { isSafekeeping: boolean; ownerContactAllowed: boolean };
+
+export type FoundReportResponse = {
+  id: string;
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  foundAt: string;
+  latitude: number;
+  longitude: number;
+  searchRadiusKm: number;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  isSafekeeping: boolean;
+  ownerContactAllowed: boolean;
+  photoUrl: string | null;
+  status: string;
+  createdAt: string;
+};
+
+export class FoundReportCreationError extends Error {
+  readonly kind: "recoverable" | "rejected" | "uncertain";
+  readonly code?: string;
+  readonly fieldErrors: Array<{ field: string; message: string }>;
+
+  constructor(
+    message: string,
+    kind: "recoverable" | "rejected" | "uncertain",
+    code?: string,
+    fieldErrors: Array<{ field: string; message: string }> = [],
+  ) {
+    super(message);
+    this.name = "FoundReportCreationError";
+    this.kind = kind;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+type ApiErrorResponse = {
+  code?: string;
+  message?: string;
+  fieldErrors?: Array<{ field: string; message: string }>;
+};
+
+export async function createFoundReport(
+  report: CreateFoundReportPayload,
+  photo?: File,
+): Promise<FoundReportResponse> {
+  const json = {
+    title: report.title,
+    description: report.description,
+    animalType: report.animalType,
+    foundAt: report.foundAt,
+    latitude: report.location.latitude,
+    longitude: report.location.longitude,
+    searchRadiusKm: report.searchRadiusKm,
+    isSafekeeping: report.isSafekeeping,
+    ownerContactAllowed: report.ownerContactAllowed,
+    ...(report.approxAge !== undefined && report.ageUnit !== undefined
+      ? { approxAge: report.approxAge, ageUnit: report.ageUnit }
+      : {}),
+  };
+  const formData = new FormData();
+  formData.append("report", new Blob([JSON.stringify(json)], { type: "application/json" }));
+  if (photo) formData.append("photo", photo);
+  try {
+    const response = await apiClient.post<FoundReportResponse>("/v1/found-reports", formData);
+    return response.data;
+  } catch (error) {
+    if (!axios.isAxiosError<ApiErrorResponse>(error) || !error.response) {
+      throw new FoundReportCreationError(
+        "We could not confirm whether your report was created. Do not submit it again yet.", "uncertain",
+      );
+    }
+    const { status, data } = error.response;
+    const code = data?.code;
+    if (code === "REPORT_CREATION_UNCERTAIN" || status >= 500 && code !== "IMAGE_STORAGE_UNAVAILABLE") {
+      throw new FoundReportCreationError("We could not confirm whether your report was created. Do not submit it again yet.", "uncertain", code);
+    }
+    if (status === 503 && code === "IMAGE_STORAGE_UNAVAILABLE") {
+      throw new FoundReportCreationError("Image storage is temporarily unavailable. Your report was not saved; you can try again.", "recoverable", code);
+    }
+    throw new FoundReportCreationError(data?.message ?? "The found report could not be created. Review your details and try again.",
+      status === 400 || status === 413 || status === 415 ? "recoverable" : "rejected",
+      code, data?.fieldErrors ?? []);
+  }
+}

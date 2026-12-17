@@ -1,5 +1,14 @@
 .lost-report-map .leaflet-container {
   font-family: var(--font-sans), sans-serif;
+  cursor: default;
+}
+
+.lost-report-map .leaflet-container.leaflet-dragging,
+.lost-report-map .leaflet-container.leaflet-dragging .leaflet-grab,
+.lost-report-map .leaflet-container.leaflet-dragging .leaflet-grab .leaflet-interactive {
+  cursor: -webkit-grabbing;
+  cursor: -moz-grabbing;
+  cursor: grabbing;
 }
 
 .lost-report-map .leaflet-control-zoom {

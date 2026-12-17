@@ -109,6 +109,28 @@ function SearchAreaViewportController({
   return null;
 }
 
+function SelectedLocationViewportController({
+  location,
+  hasSearchRadius,
+}: {
+  location: Coordinates;
+  hasSearchRadius: boolean;
+}) {
+  const map = useMap();
+  const { latitude, longitude } = location;
+  const lastLocationRef = useRef<Coordinates | null>(null);
+
+  useEffect(() => {
+    if (lastLocationRef.current?.latitude === latitude
+        && lastLocationRef.current.longitude === longitude) return;
+    lastLocationRef.current = { latitude, longitude };
+    if (hasSearchRadius) return;
+    map.setView([latitude, longitude], Math.max(map.getZoom(), 14), { animate: false });
+  }, [hasSearchRadius, latitude, longitude, map]);
+
+  return null;
+}
+
 export function LocationMapPicker({
   selectedLocation,
   searchRadiusKm,
@@ -162,6 +184,12 @@ export function LocationMapPicker({
             tileload: () => setTileError(false),
           }}
         />
+        {mapLocation ? (
+          <SelectedLocationViewportController
+            location={mapLocation}
+            hasSearchRadius={searchRadiusMeters !== null}
+          />
+        ) : null}
         {mapLocation && searchRadiusMeters !== null ? (
           <>
             <Circle

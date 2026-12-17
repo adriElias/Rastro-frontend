@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiClient } from "@/services/apiClient";
+import { createFoundReport } from "@/services/foundReports";
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("createFoundReport", () => {
+  it("sends explicit safekeeping and contact consent in a multipart report", async () => {
+    const adapter = vi.fn(async (config) => ({ data: { id: "found-id" }, status: 201,
+      statusText: "Created", headers: {}, config }));
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    const photo = new File(["photo"], "found.png", { type: "image/png" });
+    try {
+      await createFoundReport({
+        title: "Found dog", description: "Brown coat", animalType: "DOG",
+        foundAt: "2026-12-15T16:30:00.000Z", location: { latitude: 41.3, longitude: 2.1 },
+        searchRadiusKm: 5, isSafekeeping: true, ownerContactAllowed: false,
+      }, photo);
+      const request = adapter.mock.calls[0][0];
+      expect(request.url).toBe("/v1/found-reports");
+      const formData = request.data as FormData;
+      expect(formData.get("photo")).toBe(photo);
+      const part = formData.get("report") as Blob;
+      expect(part.type).toBe("application/json");
+      expect(JSON.parse(await part.text())).toEqual({
+        title: "Found dog", description: "Brown coat", animalType: "DOG",
+        foundAt: "2026-12-15T16:30:00.000Z", latitude: 41.3, longitude: 2.1,
+        searchRadiusKm: 5, isSafekeeping: true, ownerContactAllowed: false,
+      });
+      expect(request.headers.get("Content-Type")).not.toMatch(/multipart\/form-data/i);
+    } finally {
+      apiClient.defaults.adapter = previousAdapter;
+    }
+  });
+
+  it("omits optional age fields together when absent", async () => {
+    const adapter = vi.fn(async (config) => ({ data: {}, status: 201, statusText: "Created", headers: {}, config }));
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    try {
+      await createFoundReport({ title: "Found cat", description: "Description", animalType: "CAT",
+        foundAt: "2026-12-15T10:00:00Z", location: { latitude: 41, longitude: 2 }, searchRadiusKm: 1,
+        isSafekeeping: false, ownerContactAllowed: false });
+      const part = (adapter.mock.calls[0][0].data as FormData).get("report") as Blob;
+      const json = JSON.parse(await part.text());
+      expect(json).not.toHaveProperty("approxAge");
+      expect(json).not.toHaveProperty("ageUnit");
+    } finally {
+      apiClient.defaults.adapter = previousAdapter;
+    }
+  });
+});

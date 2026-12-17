@@ -11,6 +11,8 @@ const leafletTestState = vi.hoisted(() => ({
   mapListeners: new Map<string, Set<() => void>>(),
   map: {
     fitBounds: vi.fn(),
+    getZoom: vi.fn(() => 12),
+    setView: vi.fn(),
     on: vi.fn((event: string, handler: () => void) => {
       const listeners = leafletTestState.mapListeners.get(event) ?? new Set();
       listeners.add(handler);
@@ -138,6 +140,8 @@ afterEach(() => {
   leafletTestState.markerIcons = [];
   leafletTestState.mapListeners.clear();
   leafletTestState.map.fitBounds.mockClear();
+  leafletTestState.map.getZoom.mockClear();
+  leafletTestState.map.setView.mockClear();
   leafletTestState.map.on.mockClear();
   leafletTestState.map.off.mockClear();
   vi.unstubAllGlobals();
@@ -196,6 +200,44 @@ describe("LocationMapPicker", () => {
       "The map is unavailable until VITE_GEOAPIFY_API_KEY is configured.",
     );
     expect(screen.queryByTestId("leaflet-map")).not.toBeInTheDocument();
+  });
+
+  it("centres on a selected location even before a search radius is chosen", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    render(<LocationMapPicker
+      selectedLocation={{ latitude: 40.123457, longitude: -74.987654 }}
+      searchRadiusKm={null}
+      onLocationChange={vi.fn()}
+    />);
+
+    expect(leafletTestState.map.setView).toHaveBeenCalledWith(
+      [40.123457, -74.987654], 14, { animate: false },
+    );
+    expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[40.123457,-74.987654]");
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+  });
+
+  it("removes a cleared search circle without moving the map or marker", () => {
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const location = { latitude: 40.123457, longitude: -74.987654 };
+    const onLocationChange = vi.fn();
+    const { rerender } = render(<LocationMapPicker
+      selectedLocation={location}
+      searchRadiusKm={5}
+      onLocationChange={onLocationChange}
+    />);
+    const setViewCalls = leafletTestState.map.setView.mock.calls.length;
+    expect(screen.getByTestId("leaflet-circle")).toBeInTheDocument();
+
+    rerender(<LocationMapPicker
+      selectedLocation={location}
+      searchRadiusKm={null}
+      onLocationChange={onLocationChange}
+    />);
+
+    expect(screen.queryByTestId("leaflet-circle")).not.toBeInTheDocument();
+    expect(screen.getByTestId("leaflet-marker")).toHaveAttribute("data-position", "[40.123457,-74.987654]");
+    expect(leafletTestState.map.setView).toHaveBeenCalledTimes(setViewCalls);
   });
 
   it("reports tile loading errors without removing the map", () => {

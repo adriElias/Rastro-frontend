@@ -111,6 +111,8 @@ describe("lost report editing", () => {
     renderEdit();
 
     expect(await screen.findByRole("heading", { name: "Edit lost animal report" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cancel and return to report" })).toHaveAttribute("href", "/pets/report-1");
+    expect(screen.queryByRole("link", { name: "Back to report types" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Report title" })).toHaveValue(editData.title);
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue(editData.description);
     expect(screen.getByLabelText("Date lost")).toHaveValue(localDate(editData.lostAt));

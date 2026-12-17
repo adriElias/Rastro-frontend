@@ -6,6 +6,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { LostReportPage } from "@/pages/LostReportPage";
 import { LostReportsPage } from "@/pages/LostReportsPage";
 import { LostReportDetailPage } from "@/pages/LostReportDetailPage";
+import { FoundReportPage } from "@/pages/FoundReportPage";
 import { ReportPage } from "@/pages/ReportPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { RequireAuth } from "@/router/RequireAuth";
@@ -37,7 +38,7 @@ export function AppRouter() {
         <Route element={<RequireAuth />}>
           <Route path="/pets/:id/edit" element={<LostReportPage mode="edit" />} />
           <Route path="/report/lost" element={<LostReportPage />} />
-          <Route path="/report/found" element={<PageNotAvailable />} />
+          <Route path="/report/found" element={<FoundReportPage />} />
         </Route>
         <Route path="*" element={<PageNotAvailable />} />
       </Route>
