@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation } from "react-router";
 import { PageContainer, PageHeader } from "@/components/layout/page-parts";
 import { PetCard } from "@/components/pets/pet-card";
 import { action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { listLostReports, type LostReportPage } from "@/services/lostReports";
+import { listLostReports } from "@/services/lostReports";
+import { useReportPagination } from "@/hooks/useReportPagination";
 
 const PAGE_SIZE = 12;
 const VISIBLE_PAGE_COUNT = 5;
@@ -12,42 +12,7 @@ const VISIBLE_PAGE_COUNT = 5;
 export function LostReportsPage() {
   const location = useLocation();
   const reportDeleted = (location.state as { reportDeleted?: boolean } | null)?.reportDeleted === true;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const page = useMemo(() => {
-    const parsed = Number(searchParams.get("page") ?? "0");
-    return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
-  }, [searchParams]);
-  const [retry, setRetry] = useState(0);
-  const [requestResult, setRequestResult] = useState<{
-    key: string;
-    status: "loaded";
-    page: LostReportPage;
-  } | { key: string; status: "error" } | null>(null);
-  const requestKey = `${page}:${retry}`;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    listLostReports(page, PAGE_SIZE, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setRequestResult({ key: requestKey, status: "loaded", page: result });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setRequestResult({ key: requestKey, status: "error" });
-      });
-    return () => controller.abort();
-  }, [page, requestKey]);
-
-  const resultIsCurrent = requestResult?.key === requestKey;
-  const result = resultIsCurrent && requestResult.status === "loaded" ? requestResult.page : null;
-  const loading = !resultIsCurrent;
-  const error = resultIsCurrent && requestResult.status === "error";
-
-  const navigateToPage = (nextPage: number) => {
-    const next = new URLSearchParams(searchParams);
-    if (nextPage === 0) next.delete("page");
-    else next.set("page", String(nextPage));
-    setSearchParams(next);
-  };
+  const { page, result, loading, error, retry, navigateToPage } = useReportPagination(listLostReports, PAGE_SIZE);
 
   const totalPages = result?.totalPages ?? 0;
   const startPage = Math.max(0, Math.min(page - Math.floor(VISIBLE_PAGE_COUNT / 2), totalPages - VISIBLE_PAGE_COUNT));
@@ -72,7 +37,7 @@ export function LostReportsPage() {
       {error ? (
         <div className="mt-8 rounded-3xl border border-border bg-card p-6" role="alert">
           <p>Lost reports could not be loaded.</p>
-          <button type="button" className={cn(action({ variant: "outline" }), "mt-4")} onClick={() => setRetry((value) => value + 1)}>
+          <button type="button" className={cn(action({ variant: "outline" }), "mt-4")} onClick={retry}>
             Try again
           </button>
         </div>

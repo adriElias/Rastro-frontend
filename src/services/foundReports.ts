@@ -26,6 +26,53 @@ export type FoundReportResponse = {
   createdAt: string;
 };
 
+export type FoundReport = {
+  id: string;
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  foundAt: string;
+  isSafekeeping: boolean;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  searchRadiusKm: number;
+  photoUrl: string | null;
+  status: string;
+  createdAt: string;
+  approximateLatitude: number;
+  approximateLongitude: number;
+  isOwner: boolean;
+};
+
+export type FoundReportPage = {
+  content: FoundReport[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+};
+
+export type FoundReportContact = { phoneNumber: string | null };
+
+export async function listFoundReports(page = 0, size = 12, signal?: AbortSignal): Promise<FoundReportPage> {
+  const response = await apiClient.get<FoundReportPage>("/v1/found-reports", { params: { page, size }, signal });
+  return response.data;
+}
+
+export async function getFoundReport(id: string, signal?: AbortSignal): Promise<FoundReport> {
+  const response = await apiClient.get<FoundReport>(`/v1/found-reports/${encodeURIComponent(id)}`, { signal });
+  return response.data;
+}
+
+export async function getFoundReportContact(id: string, signal?: AbortSignal): Promise<FoundReportContact> {
+  const response = await apiClient.get<FoundReportContact>(
+    `/v1/found-reports/${encodeURIComponent(id)}/contact`, { signal },
+  );
+  return response.data;
+}
+
 export class FoundReportCreationError extends Error {
   readonly kind: "recoverable" | "rejected" | "uncertain";
   readonly code?: string;

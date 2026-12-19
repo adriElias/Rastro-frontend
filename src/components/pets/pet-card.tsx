@@ -2,24 +2,29 @@ import { CalendarDays, Clock, MapPin, ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
 import { displayName, relativeTime, type Pet } from "@/lib/data";
 import type { LostReport } from "@/services/lostReports";
+import type { FoundReport } from "@/services/foundReports";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/pets/status-badge";
+import { ReportPhoto } from "@/components/reports/ReportPhoto";
 
 type PetCardProps = {
   className?: string;
   priority?: boolean;
   compact?: boolean;
-} & ({ pet: Pet; report?: never } | { report: LostReport; pet?: never });
+} & ({ pet: Pet; report?: never } | { report: LostReport | FoundReport; pet?: never });
 
 export function PetCard({ pet, report, className, priority = false, compact = false }: PetCardProps) {
   const image = report?.photoUrl || pet?.image || "/placeholder.svg";
   const animalType = report?.animalType ?? pet?.breed ?? "";
   const description = report?.description ?? pet?.title ?? "";
-  const reportDate = report?.lostAt ?? pet?.date;
+  const reportDate = report ? ("lostAt" in report ? report.lostAt : report.foundAt) : pet?.date;
+  const foundReport = report && "foundAt" in report ? report : null;
   const id = report?.id ?? pet?.id;
+  const date = reportDate;
+  const reportType = foundReport ? "found" : "lost";
   return (
     <Link
-      to={`/pets/${id}`}
+      to={foundReport ? `/found/${id}` : `/pets/${id}`}
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-soft)] outline-none transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)] focus-visible:ring-4 focus-visible:ring-ring/30",
         className,
@@ -31,16 +36,20 @@ export function PetCard({ pet, report, className, priority = false, compact = fa
           compact ? "aspect-[4/3]" : "aspect-[4/3.4]",
         )}
       >
-        <img
-          src={image}
-          alt={report ? `Lost report: ${report.title}` : `${displayName(pet!)}, ${pet!.breed}`}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
+        {report ? <ReportPhoto src={report.photoUrl} alt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`}
+          fallbackAlt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`} priority={priority}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
-        />
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" /> : <img
+          src={image} alt={`${displayName(pet!)}, ${pet!.breed}`} loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />}
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
-          <StatusBadge status={report ? "lost" : pet!.status} pulse />
+          <StatusBadge status={report ? reportType : pet!.status} pulse />
+          {foundReport ? (
+            <span className="rounded-full bg-card/95 px-2.5 py-1 text-xs font-bold text-foreground backdrop-blur">
+              {foundReport.isSafekeeping ? "In the reporter’s care" : "Sighted"}
+            </span>
+          ) : null}
           {!report && pet!.safekeeping ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-card/95 px-2.5 py-1 text-xs font-bold text-success backdrop-blur">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -69,7 +78,7 @@ export function PetCard({ pet, report, className, priority = false, compact = fa
         <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-xs font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-1 truncate">
             {report ? <CalendarDays className="size-3.5" aria-hidden="true" /> : <MapPin className="size-3.5" aria-hidden="true" />}
-            {report ? `Lost ${new Date(reportDate!).toLocaleDateString()}` : pet!.zone}
+            {report ? `${foundReport ? "Found" : "Lost"} ${new Date(date!).toLocaleDateString()}` : pet!.zone}
           </span>
           {!report ? (
             <span className="inline-flex items-center gap-1">

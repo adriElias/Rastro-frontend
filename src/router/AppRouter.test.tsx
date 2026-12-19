@@ -6,9 +6,10 @@ import {
   useNavigate,
   type InitialEntry,
 } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { AppRouter } from "@/router/AppRouter";
+import * as foundReports from "@/services/foundReports";
 
 function LocationProbe() {
   const location = useLocation();
@@ -88,6 +89,34 @@ afterEach(() => {
 });
 
 describe("AppRouter report routes", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("routes public FOUND listing and detail while preserving the LOST detail route", async () => {
+    vi.spyOn(foundReports, "listFoundReports").mockResolvedValue({
+      content: [{
+        id: "found-router", title: "Found router dog", description: "Description", animalType: "DOG",
+        foundAt: "2026-12-15T16:30:00Z", isSafekeeping: false, approxAge: null, ageUnit: null,
+        searchRadiusKm: 5, photoUrl: null, status: "ACTIVE", createdAt: "2026-12-15T17:00:00Z",
+        approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+      }], page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
+    });
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue({
+      id: "found-router", title: "Found router dog", description: "Description", animalType: "DOG",
+      foundAt: "2026-12-15T16:30:00Z", isSafekeeping: false, approxAge: null, ageUnit: null,
+      searchRadiusKm: 5, photoUrl: null, status: "ACTIVE", createdAt: "2026-12-15T17:00:00Z",
+      approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+    });
+
+    const listing = renderRouter({ entries: ["/found"] });
+    expect(await within(listing.container).findByRole("heading", { level: 1, name: "Recently found animals" })).toBeInTheDocument();
+    expect(within(listing.container).getByTestId("current-path")).toHaveTextContent("/found");
+    listing.unmount();
+
+    const detail = renderRouter({ entries: ["/found/found-router"] });
+    expect(await within(detail.container).findByRole("heading", { level: 1, name: "Found router dog" })).toBeInTheDocument();
+    expect(within(detail.container).getByTestId("current-path")).toHaveTextContent("/found/found-router");
+  });
+
   it("keeps the report type selection page public", () => {
     const { container } = renderRouter({ entries: ["/report"] });
     const content = within(container);

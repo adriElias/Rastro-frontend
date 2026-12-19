@@ -1,4 +1,4 @@
-import { FinalCta, HowItWorks, RecentlyLost, SuccessStories } from "@/components/landing/sections";
+import { FinalCta, HowItWorks, RecentlyFound, RecentlyLost, SuccessStories } from "@/components/landing/sections";
 import { Hero } from "@/components/landing/hero";
 import { MapPlaceholder } from "@/components/landing/map-placeholder";
 
@@ -7,6 +7,7 @@ export function HomePage() {
     <>
       <Hero />
       <RecentlyLost />
+      <RecentlyFound />
       <MapPlaceholder />
       <HowItWorks />
       <SuccessStories />

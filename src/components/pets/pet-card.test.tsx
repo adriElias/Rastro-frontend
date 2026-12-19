@@ -48,4 +48,17 @@ describe("PetCard", () => {
       "motion-reduce:transition-none",
     );
   });
+
+  it("routes FOUND reports to their detail page and displays care status", () => {
+    const report = {
+      id: "found-1", title: "Found dog", description: "Brown coat", animalType: "DOG" as const,
+      foundAt: "2026-12-15T16:30:00Z", isSafekeeping: true, approxAge: null, ageUnit: null,
+      searchRadiusKm: 5, photoUrl: null, status: "ACTIVE", createdAt: "2026-12-15T17:00:00Z",
+      approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+    };
+    const { container } = render(<MemoryRouter><PetCard report={report} /></MemoryRouter>);
+    expect(within(container).getByRole("link")).toHaveAttribute("href", "/found/found-1");
+    expect(within(container).getByText("In the reporter’s care")).toBeInTheDocument();
+    expect(within(container).getByText(`Found ${new Date(report.foundAt).toLocaleDateString()}`)).toBeInTheDocument();
+  });
 });

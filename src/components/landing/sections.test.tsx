@@ -2,10 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as lostReports from "@/services/lostReports";
+import * as foundReports from "@/services/foundReports";
 import {
   FinalCta,
   HowItWorks,
   RecentlyLost,
+  RecentlyFound,
   StatsBand,
   SuccessStories,
 } from "@/components/landing/sections";
@@ -57,6 +59,22 @@ describe("homepage sections", () => {
       "src",
       "https://example.test/dog.png",
     );
+  });
+
+  it("renders recent FOUND reports independently with a link to their listing", async () => {
+    vi.spyOn(foundReports, "listFoundReports").mockResolvedValue({
+      content: [{
+        id: "found-1", title: "Found dog", description: "Brown coat", animalType: "DOG",
+        foundAt: "2026-12-15T16:30:00Z", isSafekeeping: true, approxAge: null, ageUnit: null,
+        searchRadiusKm: 5, photoUrl: null, status: "ACTIVE", createdAt: "2026-12-15T17:00:00Z",
+        approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+      }], page: 0, size: 4, totalElements: 1, totalPages: 1, first: true, last: true,
+    });
+    render(<MemoryRouter><RecentlyFound /></MemoryRouter>);
+    expect(await screen.findByRole("link", { name: /Found dog/ })).toHaveAttribute("href", "/found/found-1");
+    const section = within(screen.getByRole("heading", { name: "Recently found animals" }).closest("section") as HTMLElement);
+    expect(section.getByRole("link", { name: /See all/ })).toHaveAttribute("href", "/found");
+    expect(section.getByText("In the reporter’s care")).toBeInTheDocument();
   });
 
   it("renders the four accessible how-it-works steps", () => {
