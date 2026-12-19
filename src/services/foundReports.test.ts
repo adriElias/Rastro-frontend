@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/services/apiClient";
-import { createFoundReport, getFoundReport, getFoundReportContact, listFoundReports } from "@/services/foundReports";
+import { createFoundReport, getFoundReport, getFoundReportContact, getFoundReportForEdit,
+  listFoundReports, updateFoundReport } from "@/services/foundReports";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -71,5 +72,32 @@ describe("readFoundReports", () => {
     } finally {
       apiClient.defaults.adapter = previousAdapter;
     }
+  });
+});
+
+describe("updateFoundReport", () => {
+  it("loads private edit data and sends complete multipart updates with photo action", async () => {
+    const adapter = vi.fn(async (config) => ({ data: { id: "found-id" }, status: 200, statusText: "OK", headers: {}, config }));
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    const controller = new AbortController();
+    const photo = new File(["photo"], "replacement.png", { type: "image/png" });
+    try {
+      await getFoundReportForEdit("found/id", controller.signal);
+      await updateFoundReport("found/id", {
+        title: "Updated dog", description: "Brown coat", animalType: "DOG", foundAt: "2026-12-15T16:30:45Z",
+        latitude: 41.387401, longitude: 2.168601, searchRadiusKm: 30.25, approxAge: null, ageUnit: null,
+        isSafekeeping: false, ownerContactAllowed: true, photoAction: "REPLACE",
+      }, photo);
+      expect(adapter.mock.calls[0][0].url).toBe("/v1/found-reports/found%2Fid/edit");
+      expect(adapter.mock.calls[0][0].signal).toBe(controller.signal);
+      const request = adapter.mock.calls[1][0];
+      expect(request.url).toBe("/v1/found-reports/found%2Fid");
+      const formData = request.data as FormData;
+      expect(formData.get("photo")).toBe(photo);
+      expect(JSON.parse(await (formData.get("report") as Blob).text())).toMatchObject({
+        photoAction: "REPLACE", approxAge: null, ageUnit: null, isSafekeeping: false, ownerContactAllowed: true,
+      });
+    } finally { apiClient.defaults.adapter = previousAdapter; }
   });
 });

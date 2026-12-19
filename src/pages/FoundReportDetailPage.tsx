@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { ArrowLeft, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { PageContainer } from "@/components/layout/page-parts";
 import { ReadOnlyLocationMap } from "@/components/reports/ReadOnlyLocationMap";
@@ -19,6 +19,7 @@ function displayDate(value: string) {
 
 export function FoundReportDetailPage() {
   const { id = "" } = useParams();
+  const location = useLocation();
   const authSession = useAuth();
   const [retry, setRetry] = useState(0);
   const [requestResult, setRequestResult] = useState<{
@@ -55,6 +56,7 @@ export function FoundReportDetailPage() {
 
   return (
     <PageContainer className="py-8 sm:py-12">
+      {(location.state as { reportUpdated?: boolean } | null)?.reportUpdated ? <p className="mb-4 rounded-2xl bg-success/10 p-4 font-semibold text-success" role="status">Report updated successfully.</p> : null}
       <Link to="/found" className="inline-flex items-center gap-2 text-sm font-bold text-primary"><ArrowLeft aria-hidden="true" className="size-4" />Back to found reports</Link>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <main className="min-w-0">
@@ -88,7 +90,7 @@ export function FoundReportDetailPage() {
         <aside className="space-y-4 lg:sticky lg:top-24">
           <section className={cn(card, "p-5")} aria-labelledby="found-actions-title">
             <h2 id="found-actions-title" className="text-xl font-bold">Report actions</h2>
-            {report.isOwner ? <div className="mt-4 rounded-2xl bg-accent p-4"><h3 className="font-bold">Your report</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">You published this found animal report.</p></div> : <ReportContactAction key={report.id} reportId={report.id} authSession={authSession} getContact={getFoundReportContact} reporterLabel="reporter" />}
+            {report.isOwner ? <div className="mt-4 rounded-2xl bg-accent p-4"><h3 className="font-bold">Your report</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">You published this found animal report.</p><Link className={cn(action({ variant: "outline" }), "mt-3 w-full")} to={`/found/${report.id}/edit`}>Edit report</Link></div> : <ReportContactAction key={report.id} reportId={report.id} authSession={authSession} getContact={getFoundReportContact} reporterLabel="reporter" />}
             <ReportShareAction title={report.title} />
           </section>
           <section className={cn(card, "p-5")}><h2 className="font-bold">Help reunite this animal</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">If you recognize this animal, contact the reporter and share the report with people nearby.</p></section>

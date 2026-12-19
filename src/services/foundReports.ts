@@ -2,6 +2,7 @@ import axios from "axios";
 import type { AgeUnit, AnimalType } from "@/components/reports/lostReportValidation";
 import type { NormalizedFoundReportForm } from "@/components/reports/foundReportValidation";
 import { apiClient } from "@/services/apiClient";
+import type { ReportPhotoAction } from "@/components/reports/reportPhotoAction";
 
 export type CreateFoundReportPayload = Pick<NormalizedFoundReportForm,
   "title" | "description" | "animalType" | "foundAt" | "location" | "searchRadiusKm">
@@ -55,6 +56,83 @@ export type FoundReportPage = {
 };
 
 export type FoundReportContact = { phoneNumber: string | null };
+
+export type FoundReportEditData = {
+  id: string;
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  foundAt: string;
+  createdAt: string;
+  latitude: number;
+  longitude: number;
+  searchRadiusKm: number;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  isSafekeeping: boolean;
+  photoUrl: string | null;
+  ownerContactAllowed: boolean;
+};
+
+export type UpdateFoundReportPayload = {
+  title: string;
+  description: string;
+  animalType: AnimalType;
+  foundAt: string;
+  latitude: number;
+  longitude: number;
+  searchRadiusKm: number;
+  approxAge: number | null;
+  ageUnit: AgeUnit | null;
+  isSafekeeping: boolean;
+  ownerContactAllowed: boolean;
+  photoAction: ReportPhotoAction;
+};
+
+export class FoundReportUpdateError extends Error {
+  readonly kind: "recoverable" | "rejected" | "uncertain";
+  readonly code?: string;
+  readonly fieldErrors: Array<{ field: string; message: string }>;
+
+  constructor(message: string, kind: "recoverable" | "rejected" | "uncertain", code?: string,
+              fieldErrors: Array<{ field: string; message: string }> = []) {
+    super(message);
+    this.name = "FoundReportUpdateError";
+    this.kind = kind;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+export async function getFoundReportForEdit(id: string, signal?: AbortSignal): Promise<FoundReportEditData> {
+  const response = await apiClient.get<FoundReportEditData>(`/v1/found-reports/${encodeURIComponent(id)}/edit`, { signal });
+  return response.data;
+}
+
+export async function updateFoundReport(
+  id: string,
+  payload: UpdateFoundReportPayload,
+  photo?: File,
+): Promise<FoundReport> {
+  const formData = new FormData();
+  formData.append("report", new Blob([JSON.stringify(payload)], { type: "application/json" }));
+  if (photo) formData.append("photo", photo);
+  try {
+    const response = await apiClient.put<FoundReport>(`/v1/found-reports/${encodeURIComponent(id)}`, formData);
+    return response.data;
+  } catch (error) {
+    if (!axios.isAxiosError<ApiErrorResponse>(error)) {
+      throw new FoundReportUpdateError("The update outcome could not be confirmed. Do not submit the same update again yet.", "uncertain");
+    }
+    const { status, data } = error.response ?? {};
+    const code = data?.code;
+    const kind = !error.response || (status ?? 0) >= 500
+      ? code === "IMAGE_STORAGE_UNAVAILABLE" ? "recoverable" : "uncertain"
+      : status === 400 || status === 413 || status === 415 ? "recoverable" : "rejected";
+    throw new FoundReportUpdateError(data?.message ?? "The found report could not be updated. Review the details and try again.",
+      kind, code, data?.fieldErrors ?? []);
+  }
+}
 
 export async function listFoundReports(page = 0, size = 12, signal?: AbortSignal): Promise<FoundReportPage> {
   const response = await apiClient.get<FoundReportPage>("/v1/found-reports", { params: { page, size }, signal });

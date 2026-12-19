@@ -40,6 +40,9 @@ export type FoundReportFormValidationResult =
 export function validateFoundReportForm(
   input: FoundReportFormInput,
   referenceTime: Date,
+  supportedRadiusOptions: readonly number[] = LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM,
+  maximumRadiusKm = 20,
+  maximumFoundAtMessage = "Found date and time cannot be in the future",
 ): FoundReportFormValidationResult {
   const errors: Partial<Record<FoundReportFormField, string>> = {};
   const supportedAnimals: readonly AnimalType[] = ["DOG", "CAT", "BIRD", "OTHER"];
@@ -53,7 +56,7 @@ export function validateFoundReportForm(
   const ageResult = validateApproxAge(input.approxAge, input.ageUnit);
   if (ageResult.valid === false) errors[ageResult.field] = ageResult.message;
 
-  const dateResult = parseFoundAt(input.foundDate, input.foundTime, referenceTime);
+  const dateResult = parseFoundAt(input.foundDate, input.foundTime, referenceTime, maximumFoundAtMessage);
   if (dateResult.valid === true) {
     // normalized below
   } else Object.assign(errors, dateResult.errors);
@@ -62,8 +65,8 @@ export function validateFoundReportForm(
     ? null
     : normalizeCoordinates(input.location.latitude, input.location.longitude);
   if (!location) errors.location = "Select a valid location";
-  const selectableRadius = LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM.some((radius) => radius === input.searchRadiusKm);
-  const searchRadiusKm = selectableRadius ? normalizeSearchRadiusKm(input.searchRadiusKm, 20) : null;
+  const selectableRadius = supportedRadiusOptions.some((radius) => radius === input.searchRadiusKm);
+  const searchRadiusKm = selectableRadius ? normalizeSearchRadiusKm(input.searchRadiusKm, maximumRadiusKm) : null;
   if (searchRadiusKm === null) errors.searchRadiusKm = "Select a supported search radius";
 
   if (Object.keys(errors).length || !dateResult.valid || !supportedAnimals.includes(input.animalType as AnimalType)
@@ -82,7 +85,7 @@ export function validateFoundReportForm(
   };
 }
 
-function parseFoundAt(date: string, time: string, referenceTime: Date):
+function parseFoundAt(date: string, time: string, referenceTime: Date, maximumFoundAtMessage: string):
   | { valid: true; foundAt: string }
   | { valid: false; errors: Partial<Record<"foundDate" | "foundTime", string>> } {
   const errors: Partial<Record<"foundDate" | "foundTime", string>> = {};
@@ -107,7 +110,7 @@ function parseFoundAt(date: string, time: string, referenceTime: Date):
     return { valid: false, errors: { foundTime: "This local date and time does not exist" } };
   }
   if (!Number.isFinite(localDateTime.getTime()) || localDateTime.getTime() > referenceTime.getTime()) {
-    return { valid: false, errors: { foundTime: "Found date and time cannot be in the future" } };
+    return { valid: false, errors: { foundTime: maximumFoundAtMessage } };
   }
   return { valid: true, foundAt: localDateTime.toISOString() };
 }
