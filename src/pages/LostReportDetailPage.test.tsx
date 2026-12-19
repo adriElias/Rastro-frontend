@@ -116,6 +116,20 @@ describe("LostReportDetailPage", () => {
     expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument();
   });
 
+  it("ignores a delayed phone response after the authenticated session changes", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue(report);
+    let resolveContact!: (value: { phoneNumber: string | null }) => void;
+    vi.spyOn(lostReports, "getLostReportContact").mockReturnValue(new Promise((resolve) => { resolveContact = resolve; }));
+    const renderWithSession = (session: boolean) => <AuthContext.Provider value={{ hasAccessToken: session, setAccessToken: () => true, logout: () => undefined }}>
+      <MemoryRouter initialEntries={["/pets/report-1"]}><Routes><Route path="/pets/:id" element={<LostReportDetailPage />} /></Routes></MemoryRouter>
+    </AuthContext.Provider>;
+    const view = render(renderWithSession(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Contact owner" }));
+    view.rerender(renderWithSession(false));
+    resolveContact({ phoneNumber: "+34600111222" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument());
+  });
+
   it("shows edit and delete actions only to the report owner", async () => {
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, isOwner: true });
     vi.spyOn(lostReports, "listLostReports").mockResolvedValue({

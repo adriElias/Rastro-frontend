@@ -1,0 +1,87 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthContext } from "@/auth/AuthContext";
+import * as foundReports from "@/services/foundReports";
+import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
+
+vi.mock("@/components/reports/ReadOnlyLocationMap", () => ({
+  ReadOnlyLocationMap: ({ location, radiusKm }: { location: { latitude: number; longitude: number }; radiusKm: number }) =>
+    <div role="region" aria-label="Approximate report map" data-location={`${location.latitude},${location.longitude}`} data-radius={radiusKm} />,
+}));
+
+const report = {
+  id: "found-1", title: "Found dog near the park", description: "Brown coat, blue collar", animalType: "DOG" as const,
+  foundAt: "2026-12-15T16:30:00.000Z", isSafekeeping: true, approxAge: 4, ageUnit: "YEARS" as const,
+  searchRadiusKm: 5, photoUrl: null, status: "ACTIVE", createdAt: "2026-12-15T17:00:00.000Z",
+  approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+};
+
+function renderDetail(authenticated = false) {
+  return render(<AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
+    <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
+  </AuthContext.Provider>);
+}
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("FoundReportDetailPage", () => {
+  it("renders the found date, care status, approximate location and image fallback", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
+    renderDetail();
+    expect(await screen.findByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+    expect(screen.getByText("In the reporter’s care")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No report photo available" })).toHaveAttribute("src", "/placeholder.svg");
+    expect(screen.getByRole("region", { name: "Approximate report map" })).toHaveAttribute("data-location", "41.39,2.17");
+    expect(screen.queryByText("41.387400")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Edit report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete report" })).not.toBeInTheDocument();
+  });
+
+  it("offers login to anonymous visitors and only reveals permitted contact on action", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
+    const contact = vi.spyOn(foundReports, "getFoundReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });
+    const view = renderDetail();
+    expect(await screen.findByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    expect(contact).not.toHaveBeenCalled();
+    view.rerender(<AuthContext.Provider value={{ hasAccessToken: true, setAccessToken: () => true, logout: () => undefined }}>
+      <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
+    </AuthContext.Provider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Contact reporter" }));
+    expect(await screen.findByRole("link", { name: "+34600111222" })).toHaveAttribute("href", "tel:+34600111222");
+  });
+
+  it("does not show previously revealed contact after logout", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
+    vi.spyOn(foundReports, "getFoundReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });
+    const renderSession = (authenticated: boolean) => <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
+      <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
+    </AuthContext.Provider>;
+    const view = render(renderSession(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Contact reporter" }));
+    expect(await screen.findByRole("link", { name: "+34600111222" })).toBeInTheDocument();
+    view.rerender(renderSession(false));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument());
+  });
+
+  it("ignores a delayed phone response after the authenticated session changes", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
+    let resolveContact!: (value: { phoneNumber: string | null }) => void;
+    vi.spyOn(foundReports, "getFoundReportContact").mockReturnValue(new Promise((resolve) => { resolveContact = resolve; }));
+    const renderSession = (authenticated: boolean) => <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
+      <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
+    </AuthContext.Provider>;
+    const view = render(renderSession(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Contact reporter" }));
+    view.rerender(renderSession(false));
+    resolveContact({ phoneNumber: "+34600111222" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument());
+  });
+
+  it("renders an unavailable state for missing reports", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
+    renderDetail();
+    expect(await screen.findByRole("heading", { name: "Report not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse found reports" })).toHaveAttribute("href", "/found");
+  });
+});

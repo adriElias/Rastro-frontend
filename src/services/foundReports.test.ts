@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/services/apiClient";
-import { createFoundReport } from "@/services/foundReports";
+import { createFoundReport, getFoundReport, getFoundReportContact, listFoundReports } from "@/services/foundReports";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -46,6 +46,28 @@ describe("createFoundReport", () => {
       const json = JSON.parse(await part.text());
       expect(json).not.toHaveProperty("approxAge");
       expect(json).not.toHaveProperty("ageUnit");
+    } finally {
+      apiClient.defaults.adapter = previousAdapter;
+    }
+  });
+});
+
+describe("readFoundReports", () => {
+  it("requests public pages, detail and contact using the shared API client", async () => {
+    const adapter = vi.fn(async (config) => ({ data: { phoneNumber: null }, status: 200,
+      statusText: "OK", headers: {}, config }));
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    const controller = new AbortController();
+    try {
+      await listFoundReports(2, 4, controller.signal);
+      await getFoundReport("found/id", controller.signal);
+      await getFoundReportContact("found/id", controller.signal);
+      expect(adapter.mock.calls.map(([request]) => request.url)).toEqual([
+        "/v1/found-reports", "/v1/found-reports/found%2Fid", "/v1/found-reports/found%2Fid/contact",
+      ]);
+      expect(adapter.mock.calls[0][0].params).toEqual({ page: 2, size: 4 });
+      expect(adapter.mock.calls.every(([request]) => request.signal === controller.signal)).toBe(true);
     } finally {
       apiClient.defaults.adapter = previousAdapter;
     }

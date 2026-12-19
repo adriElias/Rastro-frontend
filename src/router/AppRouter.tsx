@@ -7,6 +7,8 @@ import { LostReportPage } from "@/pages/LostReportPage";
 import { LostReportsPage } from "@/pages/LostReportsPage";
 import { LostReportDetailPage } from "@/pages/LostReportDetailPage";
 import { FoundReportPage } from "@/pages/FoundReportPage";
+import { FoundReportsPage } from "@/pages/FoundReportsPage";
+import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
 import { ReportPage } from "@/pages/ReportPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { RequireAuth } from "@/router/RequireAuth";
@@ -33,6 +35,8 @@ export function AppRouter() {
       <Route element={<MainLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/lost" element={<LostReportsPage />} />
+        <Route path="/found" element={<FoundReportsPage />} />
+        <Route path="/found/:id" element={<FoundReportDetailPage />} />
         <Route path="/pets/:id" element={<LostReportDetailPage />} />
         <Route path="/report" element={<ReportPage />} />
         <Route element={<RequireAuth />}>
