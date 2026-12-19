@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateFoundReportForm } from "@/components/reports/foundReportValidation";
+import { formatLocalCalendarDate, validateFoundReportForm } from "@/components/reports/foundReportValidation";
 
 const validInput = {
   animalType: "DOG",
@@ -47,5 +47,33 @@ describe("validateFoundReportForm", () => {
     expect(future.valid).toBe(false);
     expect(age.valid).toBe(false);
     if (age.valid === false) expect(age.errors).toHaveProperty("ageUnit");
+  });
+
+  it("accepts the original search radius and enforces the report creation instant", () => {
+    const createdAt = new Date(2026, 11, 15, 17, 30, 0);
+    const boundaryDate = formatLocalCalendarDate(createdAt);
+    const boundaryTime = `${String(createdAt.getHours()).padStart(2, "0")}:${String(createdAt.getMinutes()).padStart(2, "0")}`;
+    const [hour, minute] = boundaryTime.split(":").map(Number);
+    const afterTime = `${String(Math.floor((hour * 60 + minute + 1) / 60) % 24).padStart(2, "0")}:${String((hour * 60 + minute + 1) % 60).padStart(2, "0")}`;
+    const exactBoundary = validateFoundReportForm({ ...validInput, foundDate: boundaryDate, foundTime: boundaryTime, searchRadiusKm: 30.25 },
+      createdAt, [...[1, 5, 10, 20], 30.25], 50, "Found date exceeds report creation");
+    const afterCreation = validateFoundReportForm({ ...validInput, foundDate: boundaryDate, foundTime: afterTime, searchRadiusKm: 30.25 },
+      createdAt, [...[1, 5, 10, 20], 30.25], 50, "Found date exceeds report creation");
+
+    expect(exactBoundary.valid).toBe(true);
+    expect(afterCreation.valid).toBe(false);
+    if (afterCreation.valid === false) expect(afterCreation.errors.foundTime).toBe("Found date exceeds report creation");
+  });
+
+  it("rejects local wall-clock times that do not exist during a daylight-saving transition", () => {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const result = validateFoundReportForm({ ...validInput, foundDate: "2026-03-29", foundTime: "02:30" },
+      new Date("2026-03-30T12:00:00Z"));
+    if (timezone === "Europe/Madrid") {
+      expect(result.valid).toBe(false);
+      if (result.valid === false) expect(result.errors.foundTime).toBe("This local date and time does not exist");
+    } else {
+      expect(result.valid).toBe(true);
+    }
   });
 });

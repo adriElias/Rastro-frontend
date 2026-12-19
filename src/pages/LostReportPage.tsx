@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
   Bird,
@@ -21,7 +21,7 @@ import { ReportPhotoField } from "@/components/reports/ReportPhotoField";
 import { CurrentLocationButton } from "@/components/reports/CurrentLocationButton";
 import { ReportHeroImage } from "@/components/reports/ReportHeroImage";
 import { SearchRadiusSelector } from "@/components/reports/SearchRadiusSelector";
-import { validateImageMetadata } from "@/components/reports/imageValidation";
+import { useReportPhotoEdit } from "@/hooks/useReportPhotoEdit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
@@ -44,7 +44,6 @@ import {
   createLostReport,
   getLostReportForEdit,
   LostReportCreationError,
-  type LostReportPhotoAction,
   LostReportUpdateError,
   updateLostReport,
 } from "@/services/lostReports";
@@ -61,18 +60,6 @@ const quickDateOptions = [
   { label: "Yesterday", dayOffset: -1 },
   { label: "2 days ago", dayOffset: -2 },
 ] as const;
-
-type ImageResource = {
-  id: number;
-  file: File;
-  objectUrl: string;
-};
-
-type ImageSelectionState = {
-  accepted: ImageResource | null;
-  candidate: ImageResource | null;
-  feedback: string | null;
-};
 
 export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }) {
   const navigate = useNavigate();
@@ -92,17 +79,12 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   const [ownerContactAllowed, setOwnerContactAllowed] = useState(false);
   const [creationPhoto, setCreationPhoto] = useState<File | null>(null);
   const [creationPhotoPending, setCreationPhotoPending] = useState(false);
-  const [photoAction, setPhotoAction] = useState<LostReportPhotoAction>("KEEP");
+  const {
+    photoAction, imageSelection, inputRef: imageInputRef, handleImageSelection,
+    handleCandidateLoad, handleCandidateError, cancelImageReplacement,
+    stagePhotoAction: stageEditPhotoAction, reset: resetPhotoEdit,
+  } = useReportPhotoEdit();
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
-  const [imageSelection, setImageSelection] = useState<ImageSelectionState>({
-    accepted: null,
-    candidate: null,
-    feedback: null,
-  });
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const nextImageSelectionIdRef = useRef(0);
-  const currentCandidateIdRef = useRef<number | null>(null);
-  const ownedObjectUrlsRef = useRef(new Map<number, string>());
   const requestInFlightRef = useRef(false);
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "success" | "uncertain">("idle");
   const [submissionError, setSubmissionError] = useState<string | null>(null);
@@ -170,8 +152,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         setSelectedLocation({ latitude: report.latitude, longitude: report.longitude });
         setSearchRadiusKm(report.searchRadiusKm);
         setOwnerContactAllowed(report.ownerContactAllowed);
-        setPhotoAction("KEEP");
-        setImageSelection({ accepted: null, candidate: null, feedback: null });
+        resetPhotoEdit();
         setExistingPhotoUrl(report.photoUrl);
         setEditBaseline({
           createdAt: report.createdAt,
@@ -192,7 +173,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         setEditLoadResult({ key: editRequestKey, authSession, status });
       });
     return () => controller.abort();
-  }, [authSession, editRequestKey, id, isEdit]);
+  }, [authSession, editRequestKey, id, isEdit, resetPhotoEdit]);
   const markValidated = (...fields: LostReportFormField[]) => {
     setValidatedFields((current) => {
       const next = { ...current };
@@ -254,7 +235,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       }
       await createLostReport({ ...validationResult.value, ownerContactAllowed }, creationPhoto ?? undefined);
       setCreationPhoto(null);
-      setImageSelection({ accepted: null, candidate: null, feedback: null });
+      resetPhotoEdit();
       setSubmissionStatus("success");
     } catch (error) {
       if (isEdit) {
@@ -267,7 +248,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         setSubmissionError(message);
       } else if (error instanceof LostReportCreationError && error.kind === "uncertain") {
         setCreationPhoto(null);
-        setImageSelection({ accepted: null, candidate: null, feedback: null });
+        resetPhotoEdit();
         setSubmissionStatus("uncertain");
         setSubmissionError(error.message);
       } else {
@@ -297,116 +278,10 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
     setCreationPhoto(null);
     setCreationPhotoPending(false);
     setValidatedFields({});
-    setImageSelection({ accepted: null, candidate: null, feedback: null });
+    resetPhotoEdit();
     setSubmissionError(null);
     setSubmissionStatus("idle");
   };
-
-  const handleImageSelection = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (file) currentCandidateIdRef.current = null;
-    input.value = "";
-
-    if (!file) return;
-
-    const selectionId = ++nextImageSelectionIdRef.current;
-    const result = validateImageMetadata(file);
-    if (result.valid === false) {
-      setImageSelection((current) => ({
-        ...current,
-        candidate: null,
-        feedback: current.accepted
-          ? `Your replacement was rejected: ${result.message} Your previous photo was kept.`
-          : result.message,
-      }));
-      return;
-    }
-
-    let objectUrl: string;
-    try {
-      objectUrl = URL.createObjectURL(file);
-    } catch {
-      setImageSelection((current) => ({
-        ...current,
-        candidate: null,
-        feedback: current.accepted
-          ? "Could not prepare the replacement photo preview. Your previous photo was kept."
-          : "Could not prepare the photo preview.",
-      }));
-      return;
-    }
-
-    const candidate: ImageResource = { id: selectionId, file, objectUrl };
-    ownedObjectUrlsRef.current.set(selectionId, objectUrl);
-    currentCandidateIdRef.current = selectionId;
-    setImageSelection((current) => ({ ...current, candidate, feedback: null }));
-  };
-
-  const handleCandidateLoad = (candidate: ImageResource) => {
-    if (currentCandidateIdRef.current !== candidate.id) return;
-
-    currentCandidateIdRef.current = null;
-    setImageSelection((current) => {
-      if (current.candidate?.id !== candidate.id) return current;
-      return { accepted: candidate, candidate: null, feedback: null };
-    });
-    if (isEdit) setPhotoAction("REPLACE");
-  };
-
-  const handleCandidateError = (candidate: ImageResource) => {
-    if (currentCandidateIdRef.current !== candidate.id) return;
-
-    currentCandidateIdRef.current = null;
-    setImageSelection((current) => {
-      if (current.candidate?.id !== candidate.id) return current;
-      return {
-        ...current,
-        candidate: null,
-        feedback: current.accepted
-          ? "The replacement preview could not be loaded. Your previous photo was kept."
-          : "Could not load the photo preview.",
-      };
-    });
-  };
-
-  const cancelImageReplacement = () => {
-    currentCandidateIdRef.current = null;
-    setImageSelection((current) => ({ ...current, candidate: null, feedback: null }));
-    imageInputRef.current?.focus();
-  };
-
-  const stageEditPhotoAction = (action: LostReportPhotoAction) => {
-    currentCandidateIdRef.current = null;
-    setImageSelection({ accepted: null, candidate: null, feedback: null });
-    setPhotoAction(action);
-    imageInputRef.current?.focus();
-  };
-
-  useLayoutEffect(() => {
-    const activeResources = new Map<number, string>();
-    if (imageSelection.accepted) {
-      activeResources.set(imageSelection.accepted.id, imageSelection.accepted.objectUrl);
-    }
-    if (imageSelection.candidate) {
-      activeResources.set(imageSelection.candidate.id, imageSelection.candidate.objectUrl);
-    }
-
-    for (const [id, objectUrl] of ownedObjectUrlsRef.current) {
-      if (activeResources.get(id) !== objectUrl) {
-        ownedObjectUrlsRef.current.delete(id);
-        URL.revokeObjectURL(objectUrl);
-      }
-    }
-  }, [imageSelection]);
-
-  useEffect(() => () => {
-    currentCandidateIdRef.current = null;
-    for (const [id, objectUrl] of ownedObjectUrlsRef.current) {
-      ownedObjectUrlsRef.current.delete(id);
-      URL.revokeObjectURL(objectUrl);
-    }
-  }, []);
 
   useEffect(() => {
     const previousTitle = document.title;

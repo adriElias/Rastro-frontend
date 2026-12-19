@@ -12,6 +12,7 @@ import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
 import { ReportPage } from "@/pages/ReportPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { RequireAuth } from "@/router/RequireAuth";
+import { FoundReportEditPage } from "@/pages/FoundReportEditPage";
 
 function PageNotAvailable() {
   return (
@@ -41,6 +42,7 @@ export function AppRouter() {
         <Route path="/report" element={<ReportPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/pets/:id/edit" element={<LostReportPage mode="edit" />} />
+          <Route path="/found/:id/edit" element={<FoundReportEditPage />} />
           <Route path="/report/lost" element={<LostReportPage />} />
           <Route path="/report/found" element={<FoundReportPage />} />
         </Route>

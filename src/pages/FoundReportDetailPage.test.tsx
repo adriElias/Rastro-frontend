@@ -51,6 +51,12 @@ describe("FoundReportDetailPage", () => {
     expect(await screen.findByRole("link", { name: "+34600111222" })).toHaveAttribute("href", "tel:+34600111222");
   });
 
+  it("shows an edit action only for the owner", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue({ ...report, isOwner: true });
+    renderDetail(true);
+    expect(await screen.findByRole("link", { name: "Edit report" })).toHaveAttribute("href", "/found/found-1/edit");
+  });
+
   it("does not show previously revealed contact after logout", async () => {
     vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
     vi.spyOn(foundReports, "getFoundReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });

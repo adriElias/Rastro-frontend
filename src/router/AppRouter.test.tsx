@@ -127,7 +127,7 @@ describe("AppRouter report routes", () => {
     expect(content.getByTestId("current-path")).toHaveTextContent("/report");
   });
 
-  it.each(["/report/lost", "/report/found", "/pets/report-1/edit"])(
+  it.each(["/report/lost", "/report/found", "/pets/report-1/edit", "/found/found-1/edit"])(
     "redirects an unauthenticated visit to %s through login and preserves the destination",
     (destination) => {
       const { container } = renderRouter({ entries: [destination] });

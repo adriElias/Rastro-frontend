@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { AgeUnit, AnimalType, NormalizedLostReportForm } from "@/components/reports/lostReportValidation";
 import { apiClient } from "@/services/apiClient";
+import type { ReportPhotoAction } from "@/components/reports/reportPhotoAction";
 
 export type CreateLostReportPayload = Pick<
   NormalizedLostReportForm,
@@ -51,7 +52,7 @@ export type LostReportPage = {
 };
 
 export type LostReportContact = { phoneNumber: string | null };
-export type LostReportPhotoAction = "KEEP" | "REPLACE" | "REMOVE";
+export type LostReportPhotoAction = ReportPhotoAction;
 
 export type LostReportEditData = {
   id: string;
