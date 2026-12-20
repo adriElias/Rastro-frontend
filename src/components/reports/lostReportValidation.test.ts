@@ -223,9 +223,20 @@ describe("validateApproxAge", () => {
   });
 
   it.each([
-    { age: "0", testName: "shouldRejectZeroAge" },
+    { age: "0", unit: "YEARS", message: "Age must be a whole number between 1 and 40 years." },
+    { age: "41", unit: "YEARS", message: "Age must be a whole number between 1 and 40 years." },
+    { age: "0", unit: "MONTHS", message: "Age must be a whole number between 1 and 480 months." },
+    { age: "481", unit: "MONTHS", message: "Age must be a whole number between 1 and 480 months." },
+    { age: "-1", unit: "YEARS", message: "Age must be a whole number between 1 and 40 years." },
+    { age: "-1", unit: "MONTHS", message: "Age must be a whole number between 1 and 480 months." },
+    { age: "1.5", unit: "YEARS", message: "Age must be a whole number between 1 and 40 years." },
+    { age: "999999999999999999999999999999", unit: "MONTHS", message: "Age must be a whole number between 1 and 480 months." },
+  ])("shouldRejectAge $age $unit", ({ age, unit, message }) => {
+    expect(validateApproxAge(age, unit)).toMatchObject({ valid: false, field: "approxAge", message });
+  });
+
+  it.each([
     { age: "-1", testName: "shouldRejectNegativeAge" },
-    { age: "1.5", testName: "shouldRejectDecimalAge" },
     { age: "1e2", testName: "shouldRejectScientificNotation" },
     { age: "0x10", testName: "shouldRejectHexadecimalAge" },
     { age: "age", testName: "shouldRejectNonNumericAge" },
@@ -242,15 +253,24 @@ describe("validateApproxAge", () => {
     });
   });
 
-  it("shouldAcceptMaximumSupportedAge", () => {
-    expect(validateApproxAge("2147483647", "YEARS")).toEqual({
+  it.each([
+    { age: "1", unit: "YEARS" },
+    { age: "39", unit: "YEARS" },
+    { age: "40", unit: "YEARS" },
+    { age: "1", unit: "MONTHS" },
+    { age: "479", unit: "MONTHS" },
+    { age: "480", unit: "MONTHS" },
+  ])("shouldAcceptAge $age $unit", ({ age, unit }) => {
+    expect(validateApproxAge(age, unit)).toEqual({
       valid: true,
-      value: { approxAge: 2147483647, ageUnit: "YEARS" },
+      value: { approxAge: Number(age), ageUnit: unit },
     });
   });
 
-  it("shouldRejectAgeAboveMaximum", () => {
-    expect(validateApproxAge("2147483648", "YEARS")).toMatchObject({ valid: false, field: "approxAge" });
+  it("shouldUseTheNewUnitWhenRevalidatingAnUnchangedAge", () => {
+    expect(validateApproxAge("45", "MONTHS").valid).toBe(true);
+    expect(validateApproxAge("45", "YEARS")).toMatchObject({ valid: false, field: "approxAge" });
+    expect(validateApproxAge("40", "MONTHS")).toMatchObject({ valid: true });
   });
 });
 

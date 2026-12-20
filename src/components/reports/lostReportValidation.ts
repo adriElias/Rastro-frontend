@@ -65,7 +65,6 @@ export function formatLocalCalendarDate(referenceTime: Date, dayOffset = 0): str
   return `${year}-${month}-${day}`;
 }
 
-const MAX_APPROX_AGE = 2147483647;
 const DECIMAL_INTEGER_PATTERN = /^[0-9]+$/;
 const ANIMAL_TYPES: readonly AnimalType[] = ["DOG", "CAT", "BIRD", "OTHER"];
 export const LOST_REPORT_SEARCH_RADIUS_OPTIONS_KM = [1, 5, 10, 20] as const;
@@ -80,16 +79,30 @@ export function validateApproxAge(age: string, ageUnit: string): ApproxAgeValida
   if (age.trim() === "") return { valid: true };
 
   if (!DECIMAL_INTEGER_PATTERN.test(age)) {
-    return { valid: false, field: "approxAge", message: "Enter a positive whole number" };
-  }
-
-  const approxAge = Number(age);
-  if (!Number.isSafeInteger(approxAge) || approxAge < 1 || approxAge > MAX_APPROX_AGE) {
-    return { valid: false, field: "approxAge", message: "Age must be between 1 and 2147483647" };
+    if (ageUnit !== "MONTHS" && ageUnit !== "YEARS") {
+      return { valid: false, field: "approxAge", message: "Enter a positive whole number" };
+    }
+    return {
+      valid: false,
+      field: "approxAge",
+      message: ageUnit === "YEARS"
+        ? "Age must be a whole number between 1 and 40 years."
+        : "Age must be a whole number between 1 and 480 months.",
+    };
   }
 
   if (ageUnit !== "MONTHS" && ageUnit !== "YEARS") {
     return { valid: false, field: "ageUnit", message: "Select months or years" };
+  }
+
+  const maximum = ageUnit === "YEARS" ? 40 : 480;
+  const message = ageUnit === "YEARS"
+    ? "Age must be a whole number between 1 and 40 years."
+    : "Age must be a whole number between 1 and 480 months.";
+
+  const approxAge = Number(age);
+  if (!Number.isSafeInteger(approxAge) || approxAge < 1 || approxAge > maximum) {
+    return { valid: false, field: "approxAge", message };
   }
 
   return { valid: true, value: { approxAge, ageUnit } };
