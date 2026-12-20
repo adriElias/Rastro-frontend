@@ -28,6 +28,7 @@ function renderLogin(state?: unknown) {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/report/lost" element={<p>Lost report destination</p>} />
           <Route path="/report/found" element={<p>Found report destination</p>} />
+          <Route path="/" element={<p>Home destination</p>} />
         </Routes>
         <CurrentPath />
       </MemoryRouter>
@@ -87,7 +88,7 @@ describe("LoginPage return navigation", () => {
     );
   });
 
-  it("preserves direct-login behavior when there is no return destination", async () => {
+  it("redirects direct login to Home after successful authentication", async () => {
     mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
     const { container } = renderLogin();
     const content = within(container);
@@ -98,8 +99,18 @@ describe("LoginPage return navigation", () => {
 
     submitValidCredentials(container);
 
-    expect(await content.findByRole("status")).toHaveTextContent("Login successful.");
-    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(await content.findByText("Home destination")).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/");
+  });
+
+  it("allows Home as a safe return destination after successful login", async () => {
+    mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
+    const { container } = renderLogin({ returnTo: "/" });
+
+    submitValidCredentials(container);
+
+    expect(await within(container).findByText("Home destination")).toBeInTheDocument();
+    expect(within(container).getByTestId("current-path")).toHaveTextContent("/");
   });
 
   it.each([
@@ -107,7 +118,7 @@ describe("LoginPage return navigation", () => {
     { returnTo: "//external.example/report" },
     { returnTo: "/dashboard" },
     { returnTo: 42 },
-  ])("ignores an unsafe or unsupported return destination", async (state) => {
+  ])("ignores an unsafe or unsupported return destination and uses Home", async (state) => {
     mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
     const { container } = renderLogin(state);
     const content = within(container);
@@ -118,8 +129,8 @@ describe("LoginPage return navigation", () => {
 
     submitValidCredentials(container);
 
-    expect(await content.findByRole("status")).toHaveTextContent("Login successful.");
-    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(await content.findByText("Home destination")).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/");
   });
 
   it("keeps the pending destination after a failed login", async () => {

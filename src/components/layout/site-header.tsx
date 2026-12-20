@@ -4,9 +4,10 @@ import { Link, NavLink } from "react-router";
 import { Logo } from "@/components/brand/logo";
 import { action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "@/components/layout/account-menu";
 
 export const mainNav = [
-  { href: "/dashboard", label: "Home" },
+  { href: "/", label: "Home" },
   { href: "/lost", label: "Lost" },
   { href: "/found", label: "Found" },
   { href: "/map", label: "Map" },
@@ -52,19 +53,7 @@ export function SiteHeader() {
             <span className="sr-only">Notifications, 3 unread</span>
             <span className="absolute right-2 top-2 size-2.5 rounded-full border-2 border-background bg-primary" />
           </Link>
-          <NavLink
-            to="/profile"
-            end
-            className={({ isActive }) =>
-              cn(
-                "flex size-10 items-center justify-center rounded-full bg-secondary font-heading text-sm font-extrabold text-secondary-foreground ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-primary",
-                isActive && "ring-2 ring-primary",
-              )
-            }
-          >
-            <span aria-hidden="true">LF</span>
-            <span className="sr-only">Your profile</span>
-          </NavLink>
+          <AccountMenu />
         </div>
       </div>
     </header>

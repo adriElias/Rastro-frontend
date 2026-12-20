@@ -52,6 +52,7 @@ function TestApp() {
       <MemoryRouter initialEntries={["/login"]}>
         <Routes>
           <Route path="/login" element={<LoginForm />} />
+          <Route path="/" element={<p>Home route</p>} />
           <Route path="/dashboard" element={<p>Dashboard route</p>} />
         </Routes>
         <CurrentPath />
@@ -128,7 +129,7 @@ describe("LoginForm", () => {
     );
   });
 
-  it("stores the returned token, announces success and does not navigate", async () => {
+  it("stores the returned token before navigating to Home", async () => {
     mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
     const { container } = render(<TestApp />);
     const content = within(container);
@@ -141,11 +142,11 @@ describe("LoginForm", () => {
     enterCredentials(container, credentials);
     fireEvent.submit(form);
 
-    expect(await content.findByRole("status")).toHaveTextContent("Login successful.");
+    expect(await content.findByText("Home route")).toBeInTheDocument();
     expect(mockedLogin).toHaveBeenCalledOnce();
     expect(mockedLogin).toHaveBeenCalledWith(credentials);
     expect(content.getByTestId("auth-state")).toHaveTextContent("token-present");
-    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(content.getByTestId("current-path")).toHaveTextContent("/");
     expect(content.queryByText("Dashboard route")).not.toBeInTheDocument();
     expect(container.textContent).not.toContain(TEST_TOKEN);
   });
@@ -175,7 +176,7 @@ describe("LoginForm", () => {
     expect(mockedLogin).toHaveBeenCalledOnce();
 
     await act(async () => resolveLogin({ accessToken: TEST_TOKEN }));
-    expect(await content.findByRole("status")).toHaveTextContent("Login successful.");
+    expect(await content.findByText("Home route")).toBeInTheDocument();
   });
 
   it("rejects an invalid access token returned by the backend", async () => {
@@ -259,7 +260,7 @@ describe("LoginForm", () => {
     });
     fireEvent.submit(form);
 
-    expect(await content.findByRole("status")).toHaveTextContent("Login successful.");
+    expect(await content.findByText("Home route")).toBeInTheDocument();
     expect(content.queryByRole("alert")).not.toBeInTheDocument();
   });
 

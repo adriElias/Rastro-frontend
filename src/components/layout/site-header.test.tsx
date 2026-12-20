@@ -2,14 +2,21 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { SiteHeader } from "@/components/layout/site-header";
+import { AuthContext } from "@/auth/AuthContext";
+
+function renderHeader(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthContext.Provider value={{ hasAccessToken: false, setAccessToken: () => true, logout: () => undefined }}>
+        <SiteHeader />
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  );
+}
 
 describe("SiteHeader", () => {
   it("renders brand, internal navigation, and report/profile actions", () => {
-    render(
-      <MemoryRouter initialEntries={["/lost"]}>
-        <SiteHeader />
-      </MemoryRouter>,
-    );
+    renderHeader("/lost");
 
     expect(screen.getByRole("link", { name: "RASTRO home" })).toHaveAttribute(
       "href",
@@ -19,18 +26,11 @@ describe("SiteHeader", () => {
       "href",
       "/report",
     );
-    expect(screen.getByRole("link", { name: "Your profile" })).toHaveAttribute(
-      "href",
-      "/profile",
-    );
+    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
   });
 
   it("marks the current route as active in the main navigation", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/lost/details"]}>
-        <SiteHeader />
-      </MemoryRouter>,
-    );
+    const { container } = renderHeader("/lost/details");
 
     const nav = within(container).getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Lost" })).toHaveAttribute(
@@ -39,12 +39,18 @@ describe("SiteHeader", () => {
     );
   });
 
-  it("keeps the sticky header free of the viewport-fixed mobile navigation", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <SiteHeader />
-      </MemoryRouter>,
+  it("links Home to the public root route", () => {
+    const { container } = renderHeader("/");
+
+    const nav = within(container).getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Home" })).toHaveAttribute(
+      "href",
+      "/",
     );
+  });
+
+  it("keeps the sticky header free of the viewport-fixed mobile navigation", () => {
+    const { container } = renderHeader("/dashboard");
 
     const mainNav = within(container).getByRole("navigation", { name: "Main" });
     expect(mainNav).toHaveClass("lg:flex");

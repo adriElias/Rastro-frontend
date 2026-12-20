@@ -4,20 +4,20 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { LoginForm } from "@/components/auth/login-form";
 
-type ReportRoute = "/report/lost" | "/report/found";
+type ReturnRoute = "/" | "/report/lost" | "/report/found";
 
-const reportLoginMessages: Record<ReportRoute, string> = {
+const reportLoginMessages: Record<Exclude<ReturnRoute, "/">, string> = {
   "/report/lost":
     "Log in to create a lost pet report. You'll continue where you left off after logging in.",
   "/report/found":
     "Log in to create a found pet report. You'll continue where you left off after logging in.",
 };
 
-function getReportReturnTo(state: unknown): ReportRoute | undefined {
+function getReturnTo(state: unknown): ReturnRoute | undefined {
   if (typeof state !== "object" || state === null) return undefined;
 
   const returnTo = (state as { returnTo?: unknown }).returnTo;
-  return returnTo === "/report/lost" || returnTo === "/report/found"
+  return returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
     ? returnTo
     : undefined;
 }
@@ -26,7 +26,7 @@ export function LoginPage() {
   const { hasAccessToken } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const returnTo = getReportReturnTo(location.state);
+  const returnTo = getReturnTo(location.state);
   const contextMessage = returnTo ? reportLoginMessages[returnTo] : undefined;
 
   useEffect(() => {

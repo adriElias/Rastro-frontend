@@ -2,14 +2,21 @@ import { render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { AuthContext } from "@/auth/AuthContext";
+
+function renderNav(path = "/") {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthContext.Provider value={{ hasAccessToken: false, setAccessToken: () => true, logout: () => undefined }}>
+        <MobileNav />
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  );
+}
 
 describe("MobileNav", () => {
   it("uses a bottom-fixed mobile-only bar with safe-area padding", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <MobileNav />
-      </MemoryRouter>,
-    );
+    const { container } = renderNav();
     const nav = within(container).getByRole("navigation", { name: "Mobile" });
 
     expect(nav).toHaveClass(
@@ -22,11 +29,7 @@ describe("MobileNav", () => {
   });
 
   it("uses five equal columns and keeps the elevated Report control in the center", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <MobileNav />
-      </MemoryRouter>,
-    );
+    const { container } = renderNav();
     const nav = within(container).getByRole("navigation", { name: "Mobile" });
     const list = nav.querySelector("ul");
     const items = within(nav).getAllByRole("listitem");
@@ -46,7 +49,7 @@ describe("MobileNav", () => {
       "text-primary-foreground",
     );
 
-    for (const label of ["Home", "Browse", "Map", "Me"]) {
+    for (const label of ["Home", "Browse", "Map"]) {
       expect(within(nav).getByRole("link", { name: label })).toHaveClass(
         "items-center",
         "gap-1",
@@ -56,11 +59,7 @@ describe("MobileNav", () => {
   });
 
   it("renders accessible mobile links and marks grouped routes active", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/found/123"]}>
-        <MobileNav />
-      </MemoryRouter>,
-    );
+    const { container } = renderNav("/found/123");
 
     const nav = within(container).getByRole("navigation", { name: "Mobile" });
     expect(within(nav).getByRole("link", { name: "Browse" })).toHaveAttribute(
@@ -71,26 +70,27 @@ describe("MobileNav", () => {
       "aria-current",
       "page",
     );
-    expect(within(nav).getByRole("link", { name: "Me" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(within(nav).getByRole("button", { name: "Account" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Report" })).toHaveAttribute(
       "href",
       "/report",
     );
   });
 
-  it("marks profile navigation active on my reports", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/my-reports"]}>
-        <MobileNav />
-      </MemoryRouter>,
-    );
+  it("links Home to the public root route", () => {
+    const { container } = renderNav();
 
     const nav = within(container).getByRole("navigation", { name: "Mobile" });
-    expect(within(nav).getByRole("link", { name: "Me" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    expect(within(nav).getByRole("link", { name: "Home" })).toHaveAttribute(
+      "href",
+      "/",
     );
+  });
+
+  it("keeps the account menu available on my reports", () => {
+    const { container } = renderNav("/my-reports");
+
+    const nav = within(container).getByRole("navigation", { name: "Mobile" });
+    expect(within(nav).getByRole("button", { name: "Account" })).toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { AppRouter } from "@/router/AppRouter";
 import * as foundReports from "@/services/foundReports";
+import * as userProfile from "@/services/userProfile";
 
 function LocationProbe() {
   const location = useLocation();
@@ -125,6 +126,38 @@ describe("AppRouter report routes", () => {
       content.getByRole("heading", { level: 1, name: "What happened?" }),
     ).toBeInTheDocument();
     expect(content.getByTestId("current-path")).toHaveTextContent("/report");
+  });
+
+  it("redirects anonymous profile visits to Login and preserves the profile destination", () => {
+    const { container } = renderRouter({ entries: ["/profile"] });
+    const content = within(container);
+
+    expect(content.getByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(content.getByTestId("return-to")).toHaveTextContent("/profile");
+  });
+
+  it("renders the protected profile for authenticated users", () => {
+    vi.spyOn(userProfile, "getUserProfile").mockResolvedValue({
+      name: "Example", lastName: "Person", email: "example@example.com", phoneNumber: null,
+    });
+    const { container } = renderRouter({ entries: ["/profile"], authenticated: true });
+
+    expect(within(container).getByRole("heading", { name: "My profile" })).toBeInTheDocument();
+    expect(within(container).getByTestId("current-path")).toHaveTextContent("/profile");
+  });
+
+  it("navigates to the protected profile from the account menu", async () => {
+    vi.spyOn(userProfile, "getUserProfile").mockResolvedValue({
+      name: "Example", lastName: "Person", email: "example@example.com", phoneNumber: null,
+    });
+    const { container } = renderRouter({ entries: ["/"], authenticated: true });
+    const content = within(container);
+    fireEvent.click(content.getAllByRole("button", { name: "Account" })[0]);
+    fireEvent.click(content.getByRole("menuitem", { name: "My profile" }));
+
+    expect(await content.findByRole("heading", { name: "My profile" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/profile");
   });
 
   it.each(["/report/lost", "/report/found", "/pets/report-1/edit", "/found/found-1/edit"])(
