@@ -55,12 +55,6 @@ const animalTypes = [
   { value: "OTHER", label: "Other", Icon: Rabbit },
 ] as const;
 
-const quickDateOptions = [
-  { label: "Today", dayOffset: 0 },
-  { label: "Yesterday", dayOffset: -1 },
-  { label: "2 days ago", dayOffset: -2 },
-] as const;
-
 export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }) {
   const navigate = useNavigate();
   const { id = "" } = useParams();
@@ -334,31 +328,9 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       <>
       <header className="mb-7">
         <BackToReportTypesLink />
-        <div className="mt-5 flex items-baseline justify-between gap-4">
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
-            Report a lost pet
-          </p>
-          <span className="text-xs font-semibold text-muted-foreground">Step 1 of 4</span>
-        </div>
-        <div
-          className="mt-3 grid grid-cols-4 gap-1.5"
-          role="progressbar"
-          aria-valuemin={1}
-          aria-valuemax={4}
-          aria-valuenow={1}
-          aria-label="Step 1 of 4: Pet information"
-        >
-          <span className="h-1.5 rounded-full bg-primary" />
-          <span className="h-1.5 rounded-full bg-primary/10" />
-          <span className="h-1.5 rounded-full bg-primary/10" />
-          <span className="h-1.5 rounded-full bg-primary/10" />
-        </div>
-        <div className="mt-2 grid grid-cols-4 gap-1.5 text-[11px] font-bold text-muted-foreground">
-          <span className="text-foreground">Your pet</span>
-          <span>Last seen</span>
-          <span>Tags</span>
-          <span>Review</span>
-        </div>
+        <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
+          Report a lost pet
+        </p>
       </header>
 
       <section className="mb-5">
@@ -658,52 +630,22 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         <p id="lost-date-help" className="mt-2 text-xs text-muted-foreground">
           Time may be approximate. Both date and time are required and cannot be in the future.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick date">
-          {quickDateOptions.map(({ label, dayOffset }) => {
-            const quickDate = formatLocalCalendarDate(new Date(), dayOffset);
-            const isSelected = lostDate === quickDate;
-
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  setLostDate(formatLocalCalendarDate(new Date(), dayOffset));
-                  markValidated("lostDate", "lostTime");
-                }}
-                className={cn(
-                  "rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold",
-                  isSelected && "border-primary bg-accent text-primary",
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
         <fieldset
           className="mt-6"
           aria-invalid={locationError ? true : undefined}
           aria-describedby={locationError ? "location-help location-error" : "location-help"}
           onBlur={() => markValidated("location")}
         >
-          <legend className="text-sm font-bold">Last seen place</legend>
-          <div className="mt-3 flex flex-wrap gap-2" aria-label="Neighbourhood">
-            {['Retiro', 'Chamberí', 'Lavapiés', 'Malasaña'].map((place) => <button key={place} type="button" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">{place}</button>)}
-          </div>
-          <div className="mt-3">
-            <LocationMapPicker
-              selectedLocation={selectedLocation}
-              searchRadiusKm={searchRadiusKm}
-              maxSearchRadiusKm={isEdit ? 50 : 20}
-              onLocationChange={(location) => {
-                currentLocation.cancelPendingRequest();
-                setSelectedLocation(location);
-                markValidated("location");
-              }}
-            />
-          </div>
+          <LocationMapPicker
+            selectedLocation={selectedLocation}
+            searchRadiusKm={searchRadiusKm}
+            maxSearchRadiusKm={isEdit ? 50 : 20}
+            onLocationChange={(location) => {
+              currentLocation.cancelPendingRequest();
+              setSelectedLocation(location);
+              markValidated("location");
+            }}
+          />
           {!isEdit ? (
             <CurrentLocationButton
               isLoading={currentLocation.isLoading}
