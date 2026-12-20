@@ -11,7 +11,9 @@ import { ReportPhoto } from "@/components/reports/ReportPhoto";
 import { StatusBadge } from "@/components/pets/status-badge";
 import { action, card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { getFoundReport, getFoundReportContact, type FoundReport } from "@/services/foundReports";
+import { deleteFoundReport, getFoundReport, getFoundReportContact, type FoundReport } from "@/services/foundReports";
+import { ReportDeleteDialog } from "@/components/reports/ReportDeleteDialog";
+import { useReportDeletion } from "@/hooks/useReportDeletion";
 
 function displayDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -21,6 +23,7 @@ export function FoundReportDetailPage() {
   const { id = "" } = useParams();
   const location = useLocation();
   const authSession = useAuth();
+  const deletion = useReportDeletion(deleteFoundReport, "/found");
   const [retry, setRetry] = useState(0);
   const [requestResult, setRequestResult] = useState<{
     key: string; authSession: typeof authSession; status: "ready"; report: FoundReport;
@@ -90,12 +93,15 @@ export function FoundReportDetailPage() {
         <aside className="space-y-4 lg:sticky lg:top-24">
           <section className={cn(card, "p-5")} aria-labelledby="found-actions-title">
             <h2 id="found-actions-title" className="text-xl font-bold">Report actions</h2>
-            {report.isOwner ? <div className="mt-4 rounded-2xl bg-accent p-4"><h3 className="font-bold">Your report</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">You published this found animal report.</p><Link className={cn(action({ variant: "outline" }), "mt-3 w-full")} to={`/found/${report.id}/edit`}>Edit report</Link></div> : <ReportContactAction key={report.id} reportId={report.id} authSession={authSession} getContact={getFoundReportContact} reporterLabel="reporter" />}
+            {report.isOwner ? <div className="mt-4 rounded-2xl bg-accent p-4"><h3 className="font-bold">Your report</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">You published this found animal report.</p><Link className={cn(action({ variant: "outline" }), "mt-3 w-full")} to={`/found/${report.id}/edit`}>Edit report</Link><button type="button" className={cn(action({ variant: "danger" }), "mt-3 w-full")} onClick={deletion.openDialog} disabled={deletion.pending || deletion.error?.uncertain}>Delete report</button></div> : <ReportContactAction key={report.id} reportId={report.id} authSession={authSession} getContact={getFoundReportContact} reporterLabel="reporter" />}
             <ReportShareAction title={report.title} />
           </section>
           <section className={cn(card, "p-5")}><h2 className="font-bold">Help reunite this animal</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">If you recognize this animal, contact the reporter and share the report with people nearby.</p></section>
         </aside>
       </div>
+      {deletion.error ? <div className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive" role="alert"><p>{deletion.error.message}</p>{deletion.error.uncertain ? <Link className="mt-3 inline-block font-bold underline" to="/found" state={{ deletionStatusUncertain: true }}>Check report status</Link> : null}</div> : null}
+      <ReportDeleteDialog open={deletion.dialogOpen} pending={deletion.pending} onCancel={deletion.closeDialog}
+        onConfirm={() => { void deletion.confirm(report.id); }} />
     </PageContainer>
   );
 }
