@@ -186,15 +186,31 @@ afterEach(() => {
 });
 
 describe("LostReportPage", () => {
-  it("renders the lost report heading and progress indicator", () => {
+  it("renders the report title without obsolete progress or filter UI", () => {
     const { container } = renderPage();
     const content = within(container);
 
     expect(
       content.getByRole("heading", { level: 1, name: /let's bring them back home/i }),
     ).toBeInTheDocument();
-    expect(content.getByRole("progressbar", { name: /step 1 of 4/i })).toBeInTheDocument();
-    expect(content.getByText("Step 1 of 4")).toBeInTheDocument();
+    expect(content.queryByRole("progressbar")).not.toBeInTheDocument();
+    for (const obsoleteLabel of [
+      "Step 1 of 4",
+      "Your pet",
+      "Last seen",
+      "Tags",
+      "Review",
+      "Today",
+      "Yesterday",
+      "2 days ago",
+      "Retiro",
+      "Chamberí",
+      "Lavapiés",
+      "Malasaña",
+      "Last seen place",
+    ]) {
+      expect(content.queryByText(obsoleteLabel)).not.toBeInTheDocument();
+    }
     expect(content.getByRole("link", { name: "Back to report types" })).toHaveAttribute("href", "/report");
   });
 
@@ -594,11 +610,11 @@ describe("LostReportPage", () => {
     expect(time.getAttribute("aria-describedby")?.split(" ")).toContain(timeError.id);
   });
 
-  it("does not show unrelated errors when quick-date interaction validates the date-time group", () => {
+  it("does not show unrelated errors when manual date interaction validates the date-time group", () => {
     const { container } = renderPage();
     const content = within(container);
 
-    fireEvent.click(content.getByRole("button", { name: "Yesterday" }));
+    fireEvent.blur(content.getByLabelText("Date lost"));
 
     expect(content.getByText("Enter the approximate time your pet was lost")).toBeInTheDocument();
     expect(content.queryByText("Enter a report title")).not.toBeInTheDocument();
@@ -655,7 +671,7 @@ describe("LostReportPage", () => {
     const content = within(container);
     const map = content.getByRole("region", { name: "Lost report location map" });
 
-    fireEvent.blur(content.getByRole("button", { name: "Retiro" }));
+    fireEvent.blur(content.getByRole("button", { name: "Simulate map selection" }));
     expect(content.getByText("Select a valid location")).toBeInTheDocument();
 
     fireEvent.click(content.getByRole("button", { name: "Simulate map selection" }));
@@ -888,81 +904,7 @@ describe("LostReportPage", () => {
     expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
   });
 
-  it.each([
-    { label: "Today", offset: 0 },
-    { label: "Yesterday", offset: -1 },
-    { label: "2 days ago", offset: -2 },
-  ])("selecting $label updates the date input and selected quick-date state", ({ label, offset }) => {
-    const referenceTime = new Date("2026-03-01T00:30:00.000Z");
-    vi.useFakeTimers();
-    vi.setSystemTime(referenceTime);
-    const { container } = renderPage();
-    const content = within(container);
-    const quickDates = content.getByRole("group", { name: "Quick date" });
-    const dateInput = content.getByLabelText("Date lost");
-    const selectedDate = new Date(referenceTime.getTime());
-    selectedDate.setDate(selectedDate.getDate() + offset);
-    const quickDateButton = within(quickDates).getByRole("button", { name: label });
-
-    fireEvent.click(quickDateButton);
-
-    expect(dateInput).toHaveValue(formatLocalDate(selectedDate));
-    expect(quickDateButton).toHaveAttribute("aria-pressed", "true");
-    for (const otherLabel of ["Today", "Yesterday", "2 days ago"]) {
-      if (otherLabel !== label) {
-        expect(within(quickDates).getByRole("button", { name: otherLabel })).toHaveAttribute("aria-pressed", "false");
-      }
-    }
-  });
-
-  it("keeps manual date changes synchronized with quick-date selection", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
-    const { container } = renderPage();
-    const content = within(container);
-    const quickDates = content.getByRole("group", { name: "Quick date" });
-    const today = within(quickDates).getByRole("button", { name: "Today" });
-    const yesterday = within(quickDates).getByRole("button", { name: "Yesterday" });
-    const dateInput = content.getByLabelText("Date lost");
-
-    fireEvent.click(yesterday);
-    expect(yesterday).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.change(dateInput, { target: { value: "2020-05-01" } });
-    expect(yesterday).toHaveAttribute("aria-pressed", "false");
-    expect(today).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.change(dateInput, { target: { value: formatLocalDate(new Date()) } });
-    expect(today).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("preserves the entered time when a quick date is selected", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
-    const { container } = renderPage();
-    const content = within(container);
-    const time = content.getByLabelText(/approx\. time/i);
-
-    fireEvent.change(time, { target: { value: "10:15" } });
-    fireEvent.click(content.getByRole("button", { name: "Yesterday" }));
-
-    expect(time).toHaveValue("10:15");
-  });
-
-  it("keeps an empty time empty and shows its related validation error after quick-date selection", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
-    const { container } = renderPage();
-    const content = within(container);
-    const time = content.getByLabelText(/approx\. time/i);
-
-    fireEvent.click(content.getByRole("button", { name: "Yesterday" }));
-
-    expect(time).toHaveValue("");
-    expect(content.getByText("Enter the approximate time your pet was lost")).toBeInTheDocument();
-  });
-
-  it("clears the previous date error while keeping a future time combination invalid", () => {
+  it("validates manually entered date and time and preserves future-date rules", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
     const { container } = renderPage();
@@ -973,46 +915,30 @@ describe("LostReportPage", () => {
     fireEvent.blur(dateInput);
     expect(content.getByText("Enter the date your pet was lost")).toBeInTheDocument();
 
+    fireEvent.change(dateInput, { target: { value: "2026-03-01" } });
     fireEvent.change(time, { target: { value: "23:59" } });
-    fireEvent.click(content.getByRole("button", { name: "Today" }));
+    fireEvent.blur(dateInput);
 
     expect(content.queryByText("Enter the date your pet was lost")).not.toBeInTheDocument();
     expect(content.getByText("Lost date and time cannot be in the future")).toBeInTheDocument();
     expect(time).toHaveValue("23:59");
   });
 
-  it("preserves other form fields, map location and radius when a quick date is selected", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
+  it("keeps functional date, location and radius controls available", () => {
     const { container } = renderPage();
     const content = within(container);
     const map = content.getByRole("region", { name: "Lost report location map" });
-    const animal = content.getByRole("radio", { name: "Cat" });
-    const title = content.getByRole("textbox", { name: "Report title" });
-    const description = content.getByRole("textbox", { name: "Description" });
-    const age = content.getByLabelText(/approximate age/i);
-    const ageUnit = content.getByRole("combobox", { name: "Age unit" });
-
-    fireEvent.click(animal);
-    fireEvent.change(title, { target: { value: "  Milo  " } });
-    fireEvent.change(description, { target: { value: "  Brown dog  " } });
-    fireEvent.change(age, { target: { value: "4" } });
-    fireEvent.change(ageUnit, { target: { value: "YEARS" } });
+    const date = content.getByLabelText("Date lost");
+    const time = content.getByLabelText(/approx\. time/i);
     fireEvent.click(content.getByRole("button", { name: "Simulate map selection" }));
     fireEvent.click(content.getByRole("radio", { name: "20 km" }));
+    fireEvent.change(date, { target: { value: "2026-03-01" } });
+    fireEvent.change(time, { target: { value: "10:15" } });
 
-    const quickDateButton = content.getByRole("button", { name: "2 days ago" });
-    fireEvent.click(quickDateButton);
-    fireEvent.click(quickDateButton);
-
-    expect(animal).toBeChecked();
-    expect(title).toHaveValue("  Milo  ");
-    expect(description).toHaveValue("  Brown dog  ");
-    expect(age).toHaveValue("4");
-    expect(ageUnit).toHaveValue("YEARS");
+    expect(date).toHaveValue("2026-03-01");
+    expect(time).toHaveValue("10:15");
     expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
     expect(map).toHaveAttribute("data-search-radius", "20");
-    expect(quickDateButton).toHaveAttribute("aria-pressed", "true");
   });
 });
 
