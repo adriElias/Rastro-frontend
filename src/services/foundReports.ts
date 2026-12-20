@@ -104,6 +104,18 @@ export class FoundReportUpdateError extends Error {
   }
 }
 
+export class FoundReportDeletionError extends Error {
+  readonly kind: "recoverable" | "rejected" | "conflict" | "uncertain";
+  readonly code?: string;
+
+  constructor(message: string, kind: "recoverable" | "rejected" | "conflict" | "uncertain", code?: string) {
+    super(message);
+    this.name = "FoundReportDeletionError";
+    this.kind = kind;
+    this.code = code;
+  }
+}
+
 export async function getFoundReportForEdit(id: string, signal?: AbortSignal): Promise<FoundReportEditData> {
   const response = await apiClient.get<FoundReportEditData>(`/v1/found-reports/${encodeURIComponent(id)}/edit`, { signal });
   return response.data;
@@ -149,6 +161,41 @@ export async function getFoundReportContact(id: string, signal?: AbortSignal): P
     `/v1/found-reports/${encodeURIComponent(id)}/contact`, { signal },
   );
   return response.data;
+}
+
+export async function deleteFoundReport(id: string): Promise<void> {
+  try {
+    await apiClient.delete(`/v1/found-reports/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (!axios.isAxiosError<ApiErrorResponse>(error)) {
+      throw new FoundReportDeletionError(
+        "The deletion outcome could not be confirmed. Do not retry; check the report listing before taking further action.",
+        "uncertain",
+      );
+    }
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+    if (code === "REPORT_DELETION_UNCERTAIN" || !error.response || (status ?? 0) >= 500) {
+      throw new FoundReportDeletionError(
+        "The deletion outcome could not be confirmed. Do not retry; check the report listing before taking further action.",
+        "uncertain", code,
+      );
+    }
+    if (status === 409) {
+      throw new FoundReportDeletionError(
+        "This report cannot be deleted because it has moderation history.", "conflict", code,
+      );
+    }
+    if (status === 404 || status === 401) {
+      throw new FoundReportDeletionError(
+        status === 404 ? "This report is no longer available for deletion." : "Your session is no longer authorized. Sign in again.",
+        "rejected", code,
+      );
+    }
+    throw new FoundReportDeletionError(
+      "The report could not be deleted. Check your connection and try again.", "recoverable", code,
+    );
+  }
 }
 
 export class FoundReportCreationError extends Error {

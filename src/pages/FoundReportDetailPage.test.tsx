@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import * as foundReports from "@/services/foundReports";
 import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
+import { FoundReportsPage } from "@/pages/FoundReportsPage";
 
 vi.mock("@/components/reports/ReadOnlyLocationMap", () => ({
   ReadOnlyLocationMap: ({ location, radiusKm }: { location: { latitude: number; longitude: number }; radiusKm: number }) =>
@@ -55,6 +56,54 @@ describe("FoundReportDetailPage", () => {
     vi.spyOn(foundReports, "getFoundReport").mockResolvedValue({ ...report, isOwner: true });
     renderDetail(true);
     expect(await screen.findByRole("link", { name: "Edit report" })).toHaveAttribute("href", "/found/found-1/edit");
+    expect(await screen.findByRole("button", { name: "Delete report" })).toBeInTheDocument();
+  });
+
+  it("confirms deletion, prevents duplicate submissions and navigates to the found listing", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue({ ...report, isOwner: true });
+    vi.spyOn(foundReports, "listFoundReports").mockResolvedValue({
+      content: [], page: 0, size: 12, totalElements: 0, totalPages: 0, first: true, last: true,
+    });
+    let resolveDeletion!: () => void;
+    const remove = vi.spyOn(foundReports, "deleteFoundReport").mockReturnValue(new Promise((resolve) => { resolveDeletion = resolve; }));
+    render(<AuthContext.Provider value={{ hasAccessToken: true, setAccessToken: () => true, logout: () => undefined }}>
+      <MemoryRouter initialEntries={["/found/found-1"]}><Routes>
+        <Route path="/found/:id" element={<FoundReportDetailPage />} />
+        <Route path="/found" element={<FoundReportsPage />} />
+      </Routes></MemoryRouter>
+    </AuthContext.Provider>);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("permanent");
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(await screen.findByRole("button", { name: "Deleting report…" })).toBeDisabled();
+    expect(remove).toHaveBeenCalledOnce();
+    resolveDeletion();
+    expect(await screen.findByRole("status")).toHaveTextContent("Report deleted successfully.");
+  });
+
+  it("keeps the detail after moderation conflict and offers status verification after uncertainty", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue({ ...report, isOwner: true });
+    const remove = vi.spyOn(foundReports, "deleteFoundReport").mockRejectedValueOnce(
+      new foundReports.FoundReportDeletionError("This report cannot be deleted because it has moderation history.", "conflict"),
+    ).mockRejectedValueOnce(
+      new foundReports.FoundReportDeletionError("The deletion outcome could not be confirmed. Do not retry.", "uncertain"),
+    );
+    renderDetail(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("moderation history");
+    expect(screen.getByRole("heading", { name: report.title })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete report" }));
+    expect(await screen.findByRole("link", { name: "Check report status" })).toHaveAttribute("href", "/found");
+    expect(remove).toHaveBeenCalledTimes(2);
   });
 
   it("does not show previously revealed contact after logout", async () => {

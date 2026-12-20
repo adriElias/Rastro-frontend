@@ -12,6 +12,7 @@ const VISIBLE_PAGE_COUNT = 5;
 export function LostReportsPage() {
   const location = useLocation();
   const reportDeleted = (location.state as { reportDeleted?: boolean } | null)?.reportDeleted === true;
+  const deletionStatusUncertain = (location.state as { deletionStatusUncertain?: boolean } | null)?.deletionStatusUncertain === true;
   const { page, result, loading, error, retry, navigateToPage } = useReportPagination(listLostReports, PAGE_SIZE);
 
   const totalPages = result?.totalPages ?? 0;
@@ -29,6 +30,7 @@ export function LostReportsPage() {
         description="Browse active reports from pet owners looking for help."
       />
       {reportDeleted ? <p className="mt-4 rounded-2xl border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success" role="status">Report deleted successfully.</p> : null}
+      {deletionStatusUncertain ? <p className="mt-4 rounded-2xl border border-border bg-accent p-4 text-sm font-semibold" role="status">Deletion could not be confirmed. Review this listing to verify whether the report is still available.</p> : null}
       <p className="mt-6 text-sm font-semibold text-muted-foreground" aria-live="polite">
         {result ? `${result.totalElements} ${result.totalElements === 1 ? "report" : "reports"}` : " "}
       </p>

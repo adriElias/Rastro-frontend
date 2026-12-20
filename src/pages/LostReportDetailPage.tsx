@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { ArrowLeft, CalendarDays, MapPin, Pencil } from "lucide-react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import type { AuthContextValue } from "@/auth/AuthContext";
 import { ReadOnlyLocationMap } from "@/components/reports/ReadOnlyLocationMap";
@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 import { ReportContactAction } from "@/components/reports/ReportContactAction";
 import { ReportShareAction } from "@/components/reports/ReportShareAction";
 import { ReportPhoto } from "@/components/reports/ReportPhoto";
-import { deleteLostReport, getLostReport, getLostReportContact, LostReportDeletionError, type LostReport } from "@/services/lostReports";
+import { ReportDeleteDialog } from "@/components/reports/ReportDeleteDialog";
+import { useReportDeletion } from "@/hooks/useReportDeletion";
+import { deleteLostReport, getLostReport, getLostReportContact, type LostReport } from "@/services/lostReports";
 
 function displayDate(value: string, includeTime = false) {
   return new Intl.DateTimeFormat(undefined, {
@@ -24,7 +26,6 @@ function displayDate(value: string, includeTime = false) {
 export function LostReportDetailPage() {
   const { id = "" } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const authSession = useAuth();
   const { hasAccessToken } = authSession;
   const [retry, setRetry] = useState(0);
@@ -34,29 +35,9 @@ export function LostReportDetailPage() {
     status: "ready";
     report: LostReport;
   } | { key: string; authSession: AuthContextValue; status: "notFound" | "error" } | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletionPending, setDeletionPending] = useState(false);
-  const [deletionError, setDeletionError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const deletion = useReportDeletion(deleteLostReport, "/lost");
   const requestKey = `${id}:${hasAccessToken}:${retry}`;
   const reportUpdated = (location.state as { reportUpdated?: boolean } | null)?.reportUpdated === true;
-
-  const confirmDeletion = async () => {
-    if (!report || deletionPending || deletionError?.uncertain) return;
-    setDeletionPending(true);
-    setDeletionError(null);
-    try {
-      await deleteLostReport(report.id);
-      navigate("/lost", { replace: true, state: { reportDeleted: true } });
-    } catch (error) {
-      const deletionFailure = error instanceof LostReportDeletionError
-        ? error
-        : new LostReportDeletionError("The report could not be deleted. Try again.", "recoverable");
-      setDeletionError({ message: deletionFailure.message, uncertain: deletionFailure.kind === "uncertain" });
-      setDeleteDialogOpen(false);
-    } finally {
-      setDeletionPending(false);
-    }
-  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -130,7 +111,7 @@ export function LostReportDetailPage() {
                 <h3 className="font-bold">Your report</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Update report details and contact permission.</p>
                 <Link to={`/pets/${report.id}/edit`} className={cn(action(), "mt-4 w-full")}><Pencil aria-hidden="true" />Edit report</Link>
-                <button type="button" className={cn(action({ variant: "danger" }), "mt-3 w-full")} onClick={() => setDeleteDialogOpen(true)} disabled={deletionError?.uncertain}>
+                <button type="button" className={cn(action({ variant: "danger" }), "mt-3 w-full")} onClick={deletion.openDialog} disabled={deletion.error?.uncertain || deletion.pending}>
                   Delete report
                 </button>
               </div>
@@ -146,21 +127,12 @@ export function LostReportDetailPage() {
           </section>
         </aside>
       </div>
-      {deletionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive" role="alert">{deletionError.message}</p> : null}
-      {deleteDialogOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation">
-          <section className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="delete-report-title" aria-describedby="delete-report-description">
-            <h2 id="delete-report-title" className="text-xl font-extrabold">Delete report?</h2>
-            <p id="delete-report-description" className="mt-3 text-sm text-muted-foreground">This action is permanent. The report and its location will be deleted and cannot be restored.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" className={action({ variant: "outline" })} onClick={() => setDeleteDialogOpen(false)} disabled={deletionPending}>Cancel</button>
-              <button type="button" className={action({ variant: "danger" })} onClick={confirmDeletion} disabled={deletionPending}>
-                {deletionPending ? "Deleting report…" : "Delete report"}
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
+      {deletion.error ? <div className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive" role="alert">
+        <p>{deletion.error.message}</p>
+        {deletion.error.uncertain ? <Link className="mt-3 inline-block font-bold underline" to="/lost" state={{ deletionStatusUncertain: true }}>Check report status</Link> : null}
+      </div> : null}
+      <ReportDeleteDialog open={deletion.dialogOpen} pending={deletion.pending} onCancel={deletion.closeDialog}
+        onConfirm={() => { if (report) void deletion.confirm(report.id); }} />
     </PageContainer>
   );
 }

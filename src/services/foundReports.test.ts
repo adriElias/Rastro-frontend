@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/services/apiClient";
 import { createFoundReport, getFoundReport, getFoundReportContact, getFoundReportForEdit,
-  listFoundReports, updateFoundReport } from "@/services/foundReports";
+  listFoundReports, updateFoundReport, deleteFoundReport } from "@/services/foundReports";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -72,6 +72,35 @@ describe("readFoundReports", () => {
     } finally {
       apiClient.defaults.adapter = previousAdapter;
     }
+  });
+});
+
+describe("deleteFoundReport", () => {
+  it("sends DELETE to the encoded FOUND report resource", async () => {
+    const adapter = vi.fn(async (config) => ({ data: "", status: 204, statusText: "No Content", headers: {}, config }));
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    try {
+      await deleteFoundReport("found/id");
+      expect(adapter.mock.calls[0][0].method).toBe("delete");
+      expect(adapter.mock.calls[0][0].url).toBe("/v1/found-reports/found%2Fid");
+    } finally { apiClient.defaults.adapter = previousAdapter; }
+  });
+
+  it("classifies moderation, recoverable and uncertain outcomes", async () => {
+    const adapter = vi.fn(async (config) => { throw { isAxiosError: true, config,
+      response: { status: 503, data: { code: "REPORT_DELETION_UNCERTAIN" } } }; });
+    const previousAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = adapter;
+    try {
+      await expect(deleteFoundReport("id")).rejects.toMatchObject({ kind: "uncertain" });
+      adapter.mockImplementationOnce(async (config) => { throw { isAxiosError: true, config,
+        response: { status: 409, data: { code: "REPORT_MODERATION_CONFLICT" } } }; });
+      await expect(deleteFoundReport("id")).rejects.toMatchObject({ kind: "conflict" });
+      adapter.mockImplementationOnce(async (config) => { throw { isAxiosError: true, config,
+        response: { status: 400, data: { code: "INVALID_REQUEST" } } }; });
+      await expect(deleteFoundReport("id")).rejects.toMatchObject({ kind: "recoverable", name: "FoundReportDeletionError" });
+    } finally { apiClient.defaults.adapter = previousAdapter; }
   });
 });
 
