@@ -36,8 +36,8 @@ export function PetCard({ pet, report, className, priority = false, compact = fa
           compact ? "aspect-[4/3]" : "aspect-[4/3.4]",
         )}
       >
-        {report ? <ReportPhoto src={report.photoUrl} alt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`}
-          fallbackAlt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`} priority={priority}
+        {report ? <ReportPhoto src={report.photoUrl} animalType={report.animalType} alt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`}
+          priority={priority}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" /> : <img
           src={image} alt={`${displayName(pet!)}, ${pet!.breed}`} loading={priority ? "eager" : "lazy"}

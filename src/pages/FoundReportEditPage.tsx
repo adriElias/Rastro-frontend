@@ -177,7 +177,7 @@ export function FoundReportEditPage() {
 
   const busy = submissionStatus === "submitting";
   return (
-    <PageContainer className="max-w-3xl pb-[var(--mobile-actions-offset)] pt-5 sm:pt-8 md:pb-16 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
+    <PageContainer className="max-w-3xl pt-5 sm:pt-8 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
       <header className="mb-7">
         <Link to={`/found/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">Cancel and return to report</Link>
         <div className="mt-5 flex items-baseline justify-between gap-4">
@@ -191,7 +191,7 @@ export function FoundReportEditPage() {
       <ReportHeroImage src="/images/found-report-hero.jpeg"
         alt="A neighbour caring for a found dog in a welcoming neighbourhood"
         status="Found nearby" captionTitle="A helping hand" captionDescription="starts with a safe sighting" />
-      <form onSubmit={submit} noValidate aria-busy={busy} className="contents [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
+      <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col">
         {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
         <fieldset disabled={busy} className="contents">
           <FoundReportEditPhotoField photoUrl={existingPhotoUrl} photoEditor={{ imageSelection, photoAction,
@@ -213,7 +213,7 @@ export function FoundReportEditPage() {
             currentLocation={{ isLoading: currentLocation.isLoading, error: currentLocation.error, onRequest: currentLocation.requestCurrentLocation }}
             dateHelpText="Time may be approximate. Both date and time must be on or before the original report creation date." />
         </fieldset>
-        <div role="group" aria-label="Report actions" className="fixed inset-x-0 bottom-[var(--mobile-actions-offset)] z-20 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-5 pt-8 sm:px-6 lg:bottom-0">
+        <div role="group" aria-label="Report actions" className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0">
           <div className="mx-auto flex max-w-3xl gap-2">
             <button type="button" disabled={busy} onClick={() => navigate(`/found/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
             <button type="submit" disabled={busy || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">{busy ? "Saving changes…" : "Save changes"}</button>

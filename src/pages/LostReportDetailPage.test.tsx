@@ -63,6 +63,14 @@ describe("LostReportDetailPage", () => {
     expect(screen.queryByText("41.387400")).not.toBeInTheDocument();
   });
 
+  it("shows the animal illustration for a lost report without an uploaded photo", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue({ ...report, photoUrl: null, animalType: "BIRD" });
+    renderDetail();
+
+    expect(await screen.findByRole("img", { name: /Illustration of a bird/i })).toHaveAttribute("src", "/images/pets/bird.jpeg");
+    expect(screen.getByText("Illustration")).toBeInTheDocument();
+  });
+
   it("disables owner contact for anonymous viewers and links to login", async () => {
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue(report);
     const contact = vi.spyOn(lostReports, "getLostReportContact");

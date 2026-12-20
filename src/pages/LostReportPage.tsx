@@ -315,7 +315,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
 
   return (
     <PageContainer
-      className="max-w-3xl pb-[var(--mobile-actions-offset)] pt-5 sm:pt-8 md:pb-16 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]"
+      className="max-w-3xl pt-5 sm:pt-8 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]"
     >
       {isEdit ? (
         <header className="mb-7">
@@ -342,6 +342,9 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         </p>
       </section>
 
+      </>
+      )}
+
       <ReportHeroImage
         src="/images/lost-report-hero.png"
         alt="Illustration of a person on their phone thinking of their golden retriever, with a path leading home"
@@ -349,8 +352,6 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         captionTitle="87% found"
         captionDescription="within the first week"
       />
-      </>
-      )}
 
       {submissionStatus === "success" ? (
         <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="status" aria-live="polite">
@@ -372,7 +373,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
           </button>
         </section>
       ) : (
-      <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="contents [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
+      <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="flex flex-col">
       {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
       <fieldset disabled={submissionStatus === "submitting"} className="contents">
       <section className={isEdit ? cn(card, "mt-5 p-5 sm:p-7") : "contents"} aria-labelledby="photos-title">
@@ -672,18 +673,18 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       <div
         role="group"
         aria-label="Report actions"
-        className="fixed inset-x-0 bottom-[var(--mobile-actions-offset)] z-20 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-5 pt-8 sm:px-6 lg:bottom-0"
+        className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0"
       >
         <div className="mx-auto flex max-w-3xl gap-2">
           {isEdit ? (
             <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate(`/pets/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
           ) : (
-            <button type="button" disabled className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Save draft</button>
+            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate("/report")} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
           )}
           <button type="submit" disabled={submissionStatus !== "idle" || Boolean(isEdit ? imageSelection.candidate : creationPhotoPending)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
             {submissionStatus === "submitting"
               ? isEdit ? "Saving changes…" : "Creating report…"
-              : isEdit ? "Save changes" : "Continue"}
+              : isEdit ? "Save changes" : "Create report"}
           </button>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">

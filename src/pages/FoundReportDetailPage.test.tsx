@@ -32,7 +32,8 @@ describe("FoundReportDetailPage", () => {
     renderDetail();
     expect(await screen.findByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
     expect(screen.getByText("In the reporter’s care")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "No report photo available" })).toHaveAttribute("src", "/placeholder.svg");
+    expect(screen.getByRole("img", { name: /Illustration of a dog/i })).toHaveAttribute("src", "/images/pets/dog.jpeg");
+    expect(screen.getByText("Illustration")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Approximate report map" })).toHaveAttribute("data-location", "41.39,2.17");
     expect(screen.queryByText("41.387400")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Edit report" })).not.toBeInTheDocument();

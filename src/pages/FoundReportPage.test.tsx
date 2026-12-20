@@ -83,6 +83,19 @@ describe("FoundReportPage", () => {
     expect(screen.getByRole("radio", { name: "20 km" })).toBeInTheDocument();
   });
 
+  it("keeps CREATE FOUND actions sticky within the form", () => {
+    renderPage();
+    const actions = screen.getByRole("group", { name: "Report actions" });
+
+    expect(actions).toHaveClass("sticky", "bottom-[var(--mobile-actions-offset)]", "lg:bottom-0");
+    expect(actions).toHaveClass("w-full", "before:w-screen", "before:left-1/2", "before:-translate-x-1/2");
+    expect(actions).not.toHaveClass("w-screen", "left-1/2", "-translate-x-1/2");
+    expect(actions).not.toHaveClass("fixed");
+    expect(actions.closest("form")).not.toHaveClass("contents");
+    expect(actions.firstElementChild).toHaveClass("mx-auto", "max-w-3xl");
+    expect(actions.querySelector("p")).toHaveClass("text-center");
+  });
+
   it("can clear and reselect a search radius while preserving the map location", () => {
     renderPage();
     const map = screen.getByTestId("found-location-map");

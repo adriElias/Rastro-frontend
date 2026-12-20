@@ -70,7 +70,14 @@ describe("FOUND report editing", () => {
     expect(screen.getByRole("region", { name: "About the animal" })).toHaveClass("mt-4", "p-5", "sm:p-7");
     expect(screen.getByRole("region", { name: "When and where" })).toHaveClass("mt-4", "p-5", "sm:p-7");
     expect(screen.getByRole("region", { name: /Add a photo/ })).toHaveClass("mt-5", "p-5", "sm:p-7");
-    expect(screen.getByRole("group", { name: "Report actions" })).toHaveClass("fixed", "inset-x-0", "z-20", "sm:px-6");
+    const actions = screen.getByRole("group", { name: "Report actions" });
+    expect(actions).toHaveClass("sticky", "bottom-[var(--mobile-actions-offset)]", "z-20", "lg:bottom-0");
+    expect(actions).toHaveClass("w-full", "before:w-screen", "before:left-1/2", "before:-translate-x-1/2");
+    expect(actions).not.toHaveClass("w-screen", "left-1/2", "-translate-x-1/2");
+    expect(actions).not.toHaveClass("fixed");
+    expect(actions.closest("form")).not.toHaveClass("contents");
+    expect(actions.firstElementChild).toHaveClass("mx-auto", "max-w-3xl");
+    expect(actions.querySelector("p")).toHaveClass("text-center");
     expect(screen.getByRole("region", { name: "Found report location map" })).toHaveTextContent("41.387401,2.168601");
     expect(screen.getByLabelText("Date found")).toHaveValue(localParts(editData.foundAt).date);
     expect(screen.getByLabelText("Approx. time")).toHaveValue(localParts(editData.foundAt).time);

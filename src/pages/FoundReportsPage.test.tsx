@@ -26,7 +26,8 @@ describe("FoundReportsPage", () => {
     expect(await screen.findByRole("link", { name: /Dog found near the park/ })).toHaveAttribute("href", "/found/found-1");
     expect(screen.getByText("Sighted")).toBeInTheDocument();
     expect(screen.getByText("Search radius · 5 km")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Found report: Dog found near the park" })).toHaveAttribute("src", "/placeholder.svg");
+    expect(screen.getByRole("img", { name: /Illustration of a dog/i })).toHaveAttribute("src", "/images/pets/dog.jpeg");
+    expect(screen.getByText("Illustration")).toBeInTheDocument();
     expect(list).toHaveBeenCalledWith(0, 12, expect.any(AbortSignal));
   });
 
