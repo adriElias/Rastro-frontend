@@ -8,6 +8,7 @@ import { AuthContext } from "@/auth/AuthContext";
 import {
   clearAccessToken,
   getAccessToken,
+  getAccessTokenVersion,
   initializeAccessToken,
   setAccessToken,
   subscribeToAccessToken,
@@ -27,14 +28,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getInitializedToken,
     () => null,
   );
+  const sessionVersion = useSyncExternalStore(
+    subscribeToAccessToken,
+    getAccessTokenVersion,
+    () => 0,
+  );
 
   const value = useMemo(
     () => ({
       hasAccessToken: accessToken !== null,
+      sessionVersion,
       setAccessToken,
       logout: clearAccessToken,
     }),
-    [accessToken],
+    [accessToken, sessionVersion],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -26,6 +26,7 @@ describe("SiteHeader", () => {
       "href",
       "/report",
     );
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "My Reports" })).toHaveAttribute("href", "/my-reports");
     expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
   });
 

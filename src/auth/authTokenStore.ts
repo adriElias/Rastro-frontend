@@ -3,11 +3,18 @@ export const ACCESS_TOKEN_STORAGE_KEY = "rastro.accessToken";
 type Listener = () => void;
 
 let currentToken: string | null = null;
+let accessTokenVersion = 0;
 const listeners = new Set<Listener>();
 let expirationTimer: ReturnType<typeof setTimeout> | undefined;
 
 function notify() {
   listeners.forEach((listener) => listener());
+}
+
+function updateCurrentToken(token: string | null) {
+  if (currentToken === token) return;
+  currentToken = token;
+  accessTokenVersion += 1;
 }
 
 function safeStorage() {
@@ -84,6 +91,10 @@ export function getAccessToken() {
   return currentToken;
 }
 
+export function getAccessTokenVersion() {
+  return accessTokenVersion;
+}
+
 export function initializeAccessToken() {
   const storage = safeStorage();
   let persistedToken: string | null = null;
@@ -94,12 +105,12 @@ export function initializeAccessToken() {
   }
 
   if (persistedToken && isValidAccessToken(persistedToken)) {
-    currentToken = persistedToken;
+    updateCurrentToken(persistedToken);
     scheduleExpiration(persistedToken);
     return currentToken;
   }
 
-  currentToken = null;
+  updateCurrentToken(null);
   removePersistedToken();
   clearExpirationTimer();
   return null;
@@ -108,7 +119,7 @@ export function initializeAccessToken() {
 export function setAccessToken(token: string) {
   if (!isValidAccessToken(token)) return false;
 
-  currentToken = token;
+  updateCurrentToken(token);
   scheduleExpiration(token);
   const storage = safeStorage();
   try {
@@ -121,7 +132,7 @@ export function setAccessToken(token: string) {
 }
 
 export function clearAccessToken() {
-  currentToken = null;
+  updateCurrentToken(null);
   clearExpirationTimer();
   removePersistedToken();
   notify();
@@ -143,13 +154,13 @@ if (typeof window !== "undefined") {
     if (event.key !== ACCESS_TOKEN_STORAGE_KEY) return;
 
     if (event.newValue && isValidAccessToken(event.newValue)) {
-      currentToken = event.newValue;
+      updateCurrentToken(event.newValue);
       scheduleExpiration(event.newValue);
       notify();
       return;
     }
 
-    currentToken = null;
+    updateCurrentToken(null);
     clearExpirationTimer();
     if (event.newValue !== null) removePersistedToken();
     notify();

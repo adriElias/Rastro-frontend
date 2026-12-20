@@ -17,6 +17,7 @@ type RequestState<T> = { key: string; status: "loaded"; result: PaginatedResult<
 export function useReportPagination<T>(
   loader: (page: number, size: number, signal?: AbortSignal) => Promise<PaginatedResult<T>>,
   size = 12,
+  scope = "",
 ) {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = useMemo(() => {
@@ -25,7 +26,7 @@ export function useReportPagination<T>(
   }, [searchParams]);
   const [retry, setRetry] = useState(0);
   const [requestState, setRequestState] = useState<RequestState<T>>(null);
-  const requestKey = `${page}:${retry}`;
+  const requestKey = `${scope}:${page}:${retry}`;
 
   useEffect(() => {
     const controller = new AbortController();

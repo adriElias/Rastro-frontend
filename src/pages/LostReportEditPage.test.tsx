@@ -108,7 +108,7 @@ describe("lost report editing", () => {
     const getEdit = vi.spyOn(lostReports, "getLostReportForEdit").mockResolvedValue(editData);
     const update = vi.spyOn(lostReports, "updateLostReport").mockResolvedValue(publicReport);
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue(publicReport);
-    renderEdit();
+    const { container } = renderEdit();
 
     expect(await screen.findByRole("heading", { name: "Edit lost animal report" })).toBeInTheDocument();
     const actions = screen.getByRole("group", { name: "Report actions" });
@@ -131,6 +131,8 @@ describe("lost report editing", () => {
     expect(screen.getByLabelText(/approx\. time/i)).toHaveValue(localTime(editData.lostAt));
     expect(screen.getByRole("checkbox", { name: /I agree to show my phone number/i })).toBeChecked();
     expect(screen.getByRole("img", { name: "Existing lost report photograph" })).toHaveAttribute("src", editData.photoUrl);
+    expect(screen.getByRole("img", { name: "Existing lost report photograph" })).toHaveClass("object-contain");
+    expect(container.querySelector("img[aria-hidden='true']")).toHaveAttribute("src", editData.photoUrl);
     expect(screen.getByLabelText("Choose replacement photo")).toBeInTheDocument();
     expect(getEdit).toHaveBeenCalledWith("report-1", expect.any(AbortSignal));
 
@@ -170,6 +172,7 @@ describe("lost report editing", () => {
     expect(screen.getByRole("img", { name: "Existing lost report photograph" })).toHaveAttribute("src", editData.photoUrl);
     fireEvent.load(container.querySelector("img[src^='blob:']") as HTMLImageElement);
     expect(screen.getByRole("img", { name: `Selected replacement photo: ${replacement.name}` })).toHaveAttribute("src", "blob:edit-preview-1");
+    expect(screen.getByRole("img", { name: `Selected replacement photo: ${replacement.name}` })).toHaveClass("object-contain");
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("img", { name: "Updated lost dog" })).toHaveAttribute("src", newPhotoUrl);

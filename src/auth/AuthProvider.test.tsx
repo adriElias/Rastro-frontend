@@ -14,13 +14,14 @@ import { apiClient } from "@/services/apiClient";
 const TEST_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature";
 
 function AuthStateProbe() {
-  const { hasAccessToken, setAccessToken, logout } = useAuth();
+  const { hasAccessToken, sessionVersion, setAccessToken, logout } = useAuth();
 
   return (
     <div>
       <span data-testid="auth-state">
         {hasAccessToken ? "token-present" : "no-token"}
       </span>
+      <span data-testid="session-version">{sessionVersion}</span>
       <button type="button" onClick={() => setAccessToken(TEST_TOKEN)}>
         Set test token
       </button>
@@ -118,6 +119,19 @@ describe("AuthProvider", () => {
 
     fireEvent.click(content.getByRole("button", { name: "Log out" }));
     expect(content.getByTestId("auth-state")).toHaveTextContent("no-token");
+  });
+
+  it("advances an opaque session version when authentication changes", () => {
+    const { container } = renderAuthState();
+    const content = within(container);
+    const initialVersion = Number(content.getByTestId("session-version").textContent);
+
+    fireEvent.click(content.getByRole("button", { name: "Set test token" }));
+    const authenticatedVersion = Number(content.getByTestId("session-version").textContent);
+    expect(authenticatedVersion).toBeGreaterThan(initialVersion);
+
+    fireEvent.click(content.getByRole("button", { name: "Log out" }));
+    expect(Number(content.getByTestId("session-version").textContent)).toBeGreaterThan(authenticatedVersion);
   });
 
   it("injects Bearer authorization on same-origin API requests", async () => {

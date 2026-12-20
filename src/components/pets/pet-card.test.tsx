@@ -1,4 +1,4 @@
-import { render, within } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { PetCard } from "@/components/pets/pet-card";
@@ -23,6 +23,8 @@ describe("PetCard", () => {
       "loading",
       "eager",
     );
+    expect(content.getByRole("img", { name: "Luna, Golden Retriever" })).toHaveClass("object-cover");
+    expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
     expect(content.getByText("Lost")).toBeInTheDocument();
     expect(content.getByText("Retiro")).toBeInTheDocument();
   });
@@ -40,13 +42,8 @@ describe("PetCard", () => {
       "lazy",
     );
     expect(content.queryByText(pets[1].title)).not.toBeInTheDocument();
-    expect(container.querySelector("img")).toHaveClass("object-cover");
-    expect(container.querySelector("img")).toHaveClass(
-      "absolute",
-      "inset-0",
-      "object-cover",
-      "motion-reduce:transition-none",
-    );
+    expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
+    expect(content.getByRole("img", { name: "Milo, European Shorthair" })).toHaveClass("object-cover", "motion-reduce:transition-none");
   });
 
   it("routes FOUND reports to their detail page and displays care status", () => {
@@ -58,7 +55,32 @@ describe("PetCard", () => {
     };
     const { container } = render(<MemoryRouter><PetCard report={report} /></MemoryRouter>);
     expect(within(container).getByRole("link")).toHaveAttribute("href", "/found/found-1");
+    expect(within(container).getByRole("img", { name: /Illustration of a dog/ })).toHaveClass("object-cover");
+    expect(within(container).getByText("Illustration")).toBeInTheDocument();
+    expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
     expect(within(container).getByText("In the reporter’s care")).toBeInTheDocument();
     expect(within(container).getByText(`Found ${new Date(report.foundAt).toLocaleDateString()}`)).toBeInTheDocument();
+  });
+
+  it("uses the original cover presentation for uploaded report-card photos", () => {
+    const report = {
+      id: "lost-photo-1", title: "Lost dog", description: "Brown coat", animalType: "DOG" as const,
+      lostAt: "2026-12-15T16:30:00Z", approxAge: null, ageUnit: null, searchRadiusKm: 5,
+      photoUrl: "https://images.example.test/dog.jpg", status: "ACTIVE", createdAt: "2026-12-15T17:00:00Z",
+      approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+    };
+    const { container } = render(<MemoryRouter><PetCard report={report} /></MemoryRouter>);
+    const photo = within(container).getByRole("img", { name: "Lost report: Lost dog" });
+
+    expect(photo).toHaveClass("object-cover");
+    expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
+    expect(within(container).getByText("Lost")).toBeInTheDocument();
+    expect(within(container).getByText("Search radius · 5 km")).toBeInTheDocument();
+
+    fireEvent.error(photo);
+    const illustration = within(container).getByRole("img", { name: /Illustration of a dog/ });
+    expect(illustration).toHaveClass("object-cover");
+    expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
+    expect(within(container).getByText("Illustration")).toBeInTheDocument();
   });
 });

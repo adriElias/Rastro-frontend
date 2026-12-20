@@ -28,6 +28,8 @@ function renderLogin(state?: unknown) {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/report/lost" element={<p>Lost report destination</p>} />
           <Route path="/report/found" element={<p>Found report destination</p>} />
+          <Route path="/my-reports" element={<p>My Reports destination</p>} />
+          <Route path="/profile" element={<p>Profile destination</p>} />
           <Route path="/" element={<p>Home destination</p>} />
         </Routes>
         <CurrentPath />
@@ -111,6 +113,19 @@ describe("LoginPage return navigation", () => {
 
     expect(await within(container).findByText("Home destination")).toBeInTheDocument();
     expect(within(container).getByTestId("current-path")).toHaveTextContent("/");
+  });
+
+  it.each([
+    ["/my-reports", "My Reports destination"],
+    ["/profile", "Profile destination"],
+  ])("returns to the safe protected destination %s after successful login", async (returnTo, destination) => {
+    mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
+    const { container } = renderLogin({ returnTo });
+
+    submitValidCredentials(container);
+
+    expect(await within(container).findByText(destination)).toBeInTheDocument();
+    expect(within(container).getByTestId("current-path")).toHaveTextContent(returnTo);
   });
 
   it.each([

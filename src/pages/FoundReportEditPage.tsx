@@ -194,7 +194,7 @@ export function FoundReportEditPage() {
       <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col">
         {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
         <fieldset disabled={busy} className="contents">
-          <FoundReportEditPhotoField photoUrl={existingPhotoUrl} photoEditor={{ imageSelection, photoAction,
+          <FoundReportEditPhotoField reportId={id} photoUrl={existingPhotoUrl} photoEditor={{ imageSelection, photoAction,
             inputRef: photoInputRef, handleImageSelection, handleCandidateLoad, handleCandidateError,
             cancelImageReplacement, stagePhotoAction }} />
           <FoundReportFields

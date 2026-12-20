@@ -22,7 +22,6 @@ export function ReportContactAction({
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    abortRef.current?.abort();
     return () => abortRef.current?.abort();
   }, [reportId, authSession]);
 

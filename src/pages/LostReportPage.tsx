@@ -18,6 +18,7 @@ import { LocationMapPicker } from "@/components/reports/LocationMapPicker";
 import { ContactConsentField } from "@/components/reports/ContactConsentField";
 import { BackToReportTypesLink } from "@/components/reports/BackToReportTypesLink";
 import { ReportPhotoField } from "@/components/reports/ReportPhotoField";
+import { LayeredPhoto } from "@/components/reports/LayeredPhoto";
 import { CurrentLocationButton } from "@/components/reports/CurrentLocationButton";
 import { ReportHeroImage } from "@/components/reports/ReportHeroImage";
 import { SearchRadiusSelector } from "@/components/reports/SearchRadiusSelector";
@@ -383,17 +384,21 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
             {existingPhotoUrl || imageSelection.accepted || imageSelection.candidate ? (
               <div className="relative mt-5 h-56 w-full overflow-hidden rounded-2xl bg-card">
                 {existingPhotoUrl && photoAction !== "REPLACE" ? (
-                  <img
+                  <LayeredPhoto
+                    key={`${id}:${existingPhotoUrl}`}
+                    resetKey={id ?? "lost-report"}
                     src={existingPhotoUrl}
                     alt="Existing lost report photograph"
-                    className={cn("absolute inset-0 h-full w-full object-contain", photoAction === "REMOVE" && "opacity-35")}
+                    className={cn(photoAction === "REMOVE" && "opacity-35")}
+                    backgroundClassName={photoAction === "REMOVE" ? "opacity-35" : undefined}
                   />
                 ) : null}
                 {photoAction === "REPLACE" && imageSelection.accepted ? (
-                  <img
+                  <LayeredPhoto
+                    key={imageSelection.accepted.id}
+                    resetKey={id ?? "lost-report"}
                     src={imageSelection.accepted.objectUrl}
                     alt={`Selected replacement photo: ${imageSelection.accepted.file.name}`}
-                    className="absolute inset-0 h-full w-full object-contain"
                   />
                 ) : null}
                 {imageSelection.candidate ? (
@@ -403,7 +408,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                     aria-hidden="true"
                     onLoad={() => handleCandidateLoad(imageSelection.candidate!)}
                     onError={() => handleCandidateError(imageSelection.candidate!)}
-                    className="absolute inset-0 h-full w-full object-contain opacity-0"
+                    className="opacity-0"
                   />
                 ) : null}
                 {photoAction === "REMOVE" ? (

@@ -11,6 +11,7 @@ import { AuthContext } from "@/auth/AuthContext";
 import { AppRouter } from "@/router/AppRouter";
 import * as foundReports from "@/services/foundReports";
 import * as userProfile from "@/services/userProfile";
+import * as myReports from "@/services/myReports";
 
 function LocationProbe() {
   const location = useLocation();
@@ -60,6 +61,9 @@ function TestAuthProvider({
       {children}
       <button type="button" onClick={() => setHasAccessToken(true)}>
         Authenticate for test
+      </button>
+      <button type="button" onClick={value.logout}>
+        End test session
       </button>
     </AuthContext.Provider>
   );
@@ -135,6 +139,48 @@ describe("AppRouter report routes", () => {
     expect(content.getByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
     expect(content.getByTestId("current-path")).toHaveTextContent("/login");
     expect(content.getByTestId("return-to")).toHaveTextContent("/profile");
+  });
+
+  it("redirects anonymous My Reports visits to Login and preserves the destination", () => {
+    const { container } = renderRouter({ entries: ["/my-reports"] });
+    const content = within(container);
+
+    expect(content.getByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(content.getByTestId("return-to")).toHaveTextContent("/my-reports");
+  });
+
+  it("renders My Reports for authenticated users", async () => {
+    const { container } = renderRouter({ entries: ["/my-reports"], authenticated: true });
+
+    expect(await within(container).findByRole("heading", { level: 1, name: "My Reports" })).toBeInTheDocument();
+    expect(within(container).getByTestId("current-path")).toHaveTextContent("/my-reports");
+  });
+
+  it("navigates to My Reports from the authenticated account menu", async () => {
+    const { container } = renderRouter({ entries: ["/"], authenticated: true });
+    const content = within(container);
+    fireEvent.click(content.getAllByRole("button", { name: "Account" })[0]);
+    fireEvent.click(content.getByRole("menuitem", { name: "My reports" }));
+
+    expect(await content.findByRole("heading", { level: 1, name: "My Reports" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/my-reports");
+  });
+
+  it("removes My Reports and aborts its pending request on logout", async () => {
+    let requestSignal: AbortSignal | undefined;
+    vi.spyOn(myReports, "listMyReports").mockImplementation((_page, _size, _type, signal) => {
+      requestSignal = signal;
+      return new Promise(() => undefined);
+    });
+    const { container } = renderRouter({ entries: ["/my-reports"], authenticated: true });
+    const content = within(container);
+    expect(content.getByRole("heading", { level: 1, name: "My Reports" })).toBeInTheDocument();
+    fireEvent.click(content.getByRole("button", { name: "End test session" }));
+
+    expect(await content.findByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
+    expect(content.queryByText("Loading your reports…")).not.toBeInTheDocument();
+    expect(requestSignal?.aborted).toBe(true);
   });
 
   it("renders the protected profile for authenticated users", () => {
