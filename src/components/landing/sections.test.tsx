@@ -75,6 +75,8 @@ describe("homepage sections", () => {
     const section = within(screen.getByRole("heading", { name: "Recently found animals" }).closest("section") as HTMLElement);
     expect(section.getByRole("link", { name: /See all/ })).toHaveAttribute("href", "/found");
     expect(section.getByText("In the reporter’s care")).toBeInTheDocument();
+    expect(section.getByRole("img", { name: /Illustration of a dog/i })).toHaveAttribute("src", "/images/pets/dog.jpeg");
+    expect(section.getByText("Illustration")).toBeInTheDocument();
   });
 
   it("renders the four accessible how-it-works steps", () => {

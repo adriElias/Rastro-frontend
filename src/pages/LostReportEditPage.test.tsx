@@ -111,6 +111,18 @@ describe("lost report editing", () => {
     renderEdit();
 
     expect(await screen.findByRole("heading", { name: "Edit lost animal report" })).toBeInTheDocument();
+    const actions = screen.getByRole("group", { name: "Report actions" });
+    expect(actions).toHaveClass("sticky", "bottom-[var(--mobile-actions-offset)]", "lg:bottom-0");
+    expect(actions).toHaveClass("w-full", "before:w-screen", "before:left-1/2", "before:-translate-x-1/2");
+    expect(actions).not.toHaveClass("w-screen", "left-1/2", "-translate-x-1/2");
+    expect(actions).not.toHaveClass("fixed");
+    expect(actions.closest("form")).not.toHaveClass("contents");
+    expect(actions.firstElementChild).toHaveClass("mx-auto", "max-w-3xl");
+    expect(actions.querySelector("p")).toHaveClass("text-center");
+    expect(screen.getByRole("img", { name: /person on their phone thinking of their golden retriever/i })).toHaveAttribute(
+      "src",
+      "/images/lost-report-hero.png",
+    );
     expect(screen.getByRole("link", { name: "Cancel and return to report" })).toHaveAttribute("href", "/pets/report-1");
     expect(screen.queryByRole("link", { name: "Back to report types" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Report title" })).toHaveValue(editData.title);
@@ -214,8 +226,26 @@ describe("lost report editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByRole("img", { name: "No report photo available" })).toHaveAttribute("src", "/placeholder.svg");
+    expect(await screen.findByRole("img", { name: /Illustration of a dog/i })).toHaveAttribute("src", "/images/pets/dog.jpeg");
+    expect(screen.getByText("Illustration")).toBeInTheDocument();
     expect(update).toHaveBeenCalledWith("report-1", expect.objectContaining({ photoAction: "REMOVE" }), undefined);
+  });
+
+  it("changes the illustrative default with the animal type when there is no uploaded photo", async () => {
+    const withoutPhoto = { ...editData, photoUrl: null };
+    const catReport = { ...publicReport, animalType: "CAT" as const, photoUrl: null };
+    vi.spyOn(lostReports, "getLostReportForEdit").mockResolvedValue(withoutPhoto);
+    const update = vi.spyOn(lostReports, "updateLostReport").mockResolvedValue(catReport);
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue(catReport);
+    renderEdit();
+    await screen.findByRole("heading", { name: "Edit lost animal report" });
+
+    expect(screen.queryByText("Illustration")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Cat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("img", { name: /Illustration of a cat/i })).toHaveAttribute("src", "/images/pets/cat.jpeg");
+    expect(update).toHaveBeenCalledWith("report-1", expect.objectContaining({ animalType: "CAT", photoAction: "KEEP" }), undefined);
   });
 
   it("allows clearing approximate age and prevents duplicate updates", async () => {

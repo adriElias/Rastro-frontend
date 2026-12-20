@@ -42,6 +42,8 @@ describe("LostReportsPage", () => {
     renderListing();
 
     expect(await screen.findByRole("link", { name: /Lost dog near the park/ })).toHaveAttribute("href", "/pets/report-1");
+    expect(screen.getByRole("img", { name: /Illustration of a dog/i })).toHaveAttribute("src", "/images/pets/dog.jpeg");
+    expect(screen.getByText("Illustration")).toBeInTheDocument();
     expect(screen.getByText("Search radius · 5 km")).toBeInTheDocument();
     expect(screen.getByText("1 report")).toBeInTheDocument();
     expect(list).toHaveBeenCalledWith(0, 12, expect.any(AbortSignal));

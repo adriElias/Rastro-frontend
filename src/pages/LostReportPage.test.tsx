@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { LostReportPage } from "@/pages/LostReportPage";
@@ -238,19 +238,42 @@ describe("LostReportPage", () => {
     expect(content.getByLabelText(/approx\. time/i)).toBeInTheDocument();
     expect(content.getByRole("region", { name: "Lost report location map" })).toBeInTheDocument();
     expect(content.getByRole("radiogroup", { name: "Search radius" })).toBeInTheDocument();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
-  it("reserves the mobile navigation space for the fixed form actions", () => {
+  it("navigates away from CREATE LOST without validating or submitting", () => {
+    const create = vi.spyOn(lostReports, "createLostReport");
+    vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify-key");
+    const { container } = render(
+      <AuthContext.Provider value={{ hasAccessToken: true, setAccessToken: () => true, logout: () => undefined }}>
+        <MemoryRouter initialEntries={["/report/lost"]}>
+          <Routes>
+            <Route path="/report/lost" element={<LostReportPage />} />
+            <Route path="/report" element={<p>Report type selection</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    fireEvent.click(within(container).getByRole("button", { name: "Cancel" }));
+
+    expect(within(container).getByText("Report type selection")).toBeInTheDocument();
+    expect(within(container).queryByText("Enter a report title")).not.toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("keeps the CREATE LOST actions sticky within the form", () => {
     const { container } = renderPage();
     const content = within(container);
     const actions = content.getByRole("group", { name: "Report actions" });
 
-    expect(actions).toHaveClass("bottom-[var(--mobile-actions-offset)]");
-    expect(actions).toHaveClass("lg:bottom-0");
-    expect(actions.parentElement).toHaveClass(
-      "[--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]",
-    );
+    expect(actions).toHaveClass("sticky", "bottom-[var(--mobile-actions-offset)]", "lg:bottom-0");
+    expect(actions).toHaveClass("w-full", "before:w-screen", "before:left-1/2", "before:-translate-x-1/2");
+    expect(actions).not.toHaveClass("w-screen", "left-1/2", "-translate-x-1/2");
+    expect(actions).not.toHaveClass("fixed");
+    expect(actions.closest("form")).not.toHaveClass("contents");
+    expect(actions.firstElementChild).toHaveClass("mx-auto", "max-w-3xl");
+    expect(actions.querySelector("p")).toHaveClass("text-center");
   });
 
   it("starts without selected coordinates and controls location in page state", () => {
@@ -697,12 +720,12 @@ describe("LostReportPage", () => {
     expect(map).toHaveAttribute("data-search-radius", "10");
   });
 
-  it("allows submission to validate the form and keeps draft saving disabled", () => {
+  it("allows submission and keeps cancellation available", () => {
     const { container } = renderPage();
     const content = within(container);
 
-    expect(content.getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeEnabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
   it("offers one accessible native file input for choosing a supported image", () => {
@@ -739,8 +762,8 @@ describe("LostReportPage", () => {
     expect(content.getByRole("status")).toHaveTextContent(`Loading photo preview: ${name}`);
     expect(content.queryByRole("img", { name: /selected photo/i })).not.toBeInTheDocument();
     expect(input.value).toBe("");
-    expect(content.getByRole("button", { name: "Continue" })).toBeDisabled();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
   it.each([
@@ -777,8 +800,8 @@ describe("LostReportPage", () => {
     expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(error.id);
     expect(input).toHaveValue("");
     expect(content.queryByText(/selected for preview:/i)).not.toBeInTheDocument();
-    expect(content.getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeEnabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
   it("replaces a pending candidate with a newly selected valid file", () => {
@@ -900,8 +923,8 @@ describe("LostReportPage", () => {
     expect(map).toHaveAttribute("data-selected-location", "41.40338,2.17403");
     expect(map).toHaveAttribute("data-search-radius", "10");
     expect(radius).toBeChecked();
-    expect(content.getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeEnabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
   it("validates manually entered date and time and preserves future-date rules", () => {
@@ -959,7 +982,7 @@ describe("LostReportPage image preview lifecycle", () => {
     expect(candidatePreview).toHaveAttribute("aria-hidden", "true");
     expect(content.getByRole("status")).toHaveTextContent("Loading photo preview: pending.jpg");
     expect(content.queryByRole("img", { name: "Selected photo: pending.jpg" })).not.toBeInTheDocument();
-    expect(content.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeDisabled();
   });
 
   it("rejects invalid metadata without creating an Object URL", () => {
@@ -1077,8 +1100,8 @@ describe("LostReportPage image preview lifecycle", () => {
     expect(content.getByText("Accepted photo: first.jpg")).toBeInTheDocument();
     expect(content.getByText("Loading photo preview: replacement.webp")).toBeInTheDocument();
     expect(urls.revoked).not.toContain(acceptedUrl);
-    expect(content.getByRole("button", { name: "Continue" })).toBeDisabled();
-    expect(content.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Create report" })).toBeDisabled();
+    expect(content.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
   it("preserves an accepted image when replacement metadata is rejected", () => {
@@ -1417,7 +1440,7 @@ describe("LostReportPage creation flow", () => {
       expect(map).toHaveAttribute("data-selected-location", "40.123457,-74.987654");
       expect(map).toHaveAttribute("data-search-radius", "5");
       expect(create).not.toHaveBeenCalled();
-      fireEvent.click(content.getByRole("button", { name: "Continue" }));
+      fireEvent.click(content.getByRole("button", { name: "Create report" }));
       await waitFor(() => expect(create).toHaveBeenCalledOnce());
       expect(create.mock.calls[0][0]).toMatchObject({
         location: { latitude: 40.123457, longitude: -74.987654 },
@@ -1454,7 +1477,7 @@ describe("LostReportPage creation flow", () => {
     const { container } = renderPage();
 
     await act(async () => {
-      fireEvent.click(within(container).getByRole("button", { name: "Continue" }));
+      fireEvent.click(within(container).getByRole("button", { name: "Create report" }));
     });
 
     expect(create).not.toHaveBeenCalled();
@@ -1469,7 +1492,7 @@ describe("LostReportPage creation flow", () => {
     const content = within(container);
     fireEvent.click(content.getByRole("radio", { name: "5 km" }));
 
-    fireEvent.click(content.getByRole("button", { name: "Continue" }));
+    fireEvent.click(content.getByRole("button", { name: "Create report" }));
 
     expect(create).not.toHaveBeenCalled();
     expect(content.getByText("Select a supported search radius")).toBeInTheDocument();
@@ -1482,7 +1505,7 @@ describe("LostReportPage creation flow", () => {
     const input = within(container).getByLabelText("Choose from gallery") as HTMLInputElement;
     selectImage(input, createImageFile("luna.jpg", "image/jpeg"));
 
-    expect(within(container).getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(within(container).getByRole("button", { name: "Create report" })).toBeDisabled();
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -1505,6 +1528,7 @@ describe("LostReportPage creation flow", () => {
       searchRadiusKm: 5,
     }), undefined);
     expect(within(container).getByRole("button", { name: "Creating report…" })).toBeDisabled();
+    expect(within(container).getByRole("button", { name: "Cancel" })).toBeDisabled();
 
     await act(async () => {
       resolveRequest({
@@ -1566,7 +1590,7 @@ describe("LostReportPage creation flow", () => {
 
     expect(within(container).getByRole("alert")).toHaveTextContent("Image storage is temporarily unavailable.");
     expect(within(container).getByRole("textbox", { name: "Report title" })).toHaveValue("Luna, golden retriever");
-    expect(within(container).getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(within(container).getByRole("button", { name: "Create report" })).toBeEnabled();
     expect(create).toHaveBeenCalledOnce();
   });
 
@@ -1584,6 +1608,6 @@ describe("LostReportPage creation flow", () => {
     expect(create).toHaveBeenCalledOnce();
     expect(within(container).getByRole("heading", { name: "Creation could not be confirmed" })).toBeInTheDocument();
     expect(within(container).getByRole("button", { name: "Return to reports" })).toBeInTheDocument();
-    expect(within(container).queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+    expect(within(container).queryByRole("button", { name: "Create report" })).not.toBeInTheDocument();
   });
 });
