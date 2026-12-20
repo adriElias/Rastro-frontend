@@ -1,9 +1,10 @@
 import { Home, Map, Plus, Search, User } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "@/components/layout/account-menu";
 
 const items = [
-  { href: "/dashboard", label: "Home", Icon: Home },
+  { href: "/", label: "Home", Icon: Home },
   { href: "/lost", label: "Browse", Icon: Search, match: ["/lost", "/found"] },
   { href: "/report", label: "Report", Icon: Plus, primary: true },
   { href: "/map", label: "Map", Icon: Map },
@@ -36,6 +37,14 @@ export function MobileNav() {
                   </span>
                   {label}
                 </Link>
+              </li>
+            );
+          }
+
+          if (label === "Me") {
+            return (
+              <li key={href} className="flex justify-center">
+                <AccountMenu label="Me" className="text-[11px]" />
               </li>
             );
           }

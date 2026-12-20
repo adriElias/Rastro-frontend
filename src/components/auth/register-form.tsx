@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/button";
 import { action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import {
+  validateProfileName,
+  validateProfilePhoneNumber,
+} from "@/components/auth/userProfileValidation";
+import {
   register,
   RegisterApiError,
   type RegisterRequest,
@@ -50,20 +54,17 @@ function validate(values: RegisterFormValues): FieldErrors {
   const lastName = values.lastName.trim();
   const email = values.email.trim();
 
-  if (name.length < 3 || name.length > 10) {
-    errors.name = "Name must contain between 3 and 10 characters.";
-  }
-  if (lastName.length < 3 || lastName.length > 10) {
-    errors.lastName = "Last name must contain between 3 and 10 characters.";
-  }
+  const nameError = validateProfileName(name, "Name");
+  const lastNameError = validateProfileName(lastName, "Last name");
+  if (nameError) errors.name = nameError;
+  if (lastNameError) errors.lastName = lastNameError;
   if (email.length > 150) {
     errors.email = "Email must contain at most 150 characters.";
   } else if (!EMAIL_PATTERN.test(email)) {
     errors.email = "Enter a valid email address.";
   }
-  if (values.phoneNumber.trim() && values.phoneNumber.length > 20) {
-    errors.phoneNumber = "Phone number must contain at most 20 characters.";
-  }
+  const phoneNumberError = validateProfilePhoneNumber(values.phoneNumber);
+  if (phoneNumberError) errors.phoneNumber = phoneNumberError;
 
   const password = values.password;
   if (password.length < 5) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export function LoginForm() {
   const { setAccessToken } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,7 +48,13 @@ export function LoginForm() {
       const response = await login({ email, password });
       if (!mountedRef.current) return;
       if (setAccessToken(response.accessToken)) {
-        setStatus("Login successful.");
+        const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+        navigate(
+          returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
+            ? returnTo
+            : "/",
+          { replace: true },
+        );
       } else {
         setError("Unable to complete the login request.");
       }
