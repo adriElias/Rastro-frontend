@@ -1,4 +1,5 @@
 import { Camera, ImagePlus } from "lucide-react";
+import { LayeredPhoto } from "@/components/reports/LayeredPhoto";
 import type { ReportPhotoEditState } from "@/hooks/useReportPhotoEdit";
 import { cn } from "@/lib/utils";
 
@@ -7,11 +8,12 @@ type PhotoEditor = Pick<ReportPhotoEditState,
   | "handleCandidateError" | "cancelImageReplacement" | "stagePhotoAction">;
 
 type FoundReportEditPhotoFieldProps = {
+  reportId: string;
   photoUrl: string | null;
   photoEditor: PhotoEditor;
 };
 
-export function FoundReportEditPhotoField({ photoUrl, photoEditor }: FoundReportEditPhotoFieldProps) {
+export function FoundReportEditPhotoField({ reportId, photoUrl, photoEditor }: FoundReportEditPhotoFieldProps) {
   const { imageSelection, photoAction, inputRef, handleImageSelection, handleCandidateLoad,
     handleCandidateError, cancelImageReplacement, stagePhotoAction } = photoEditor;
 
@@ -35,13 +37,14 @@ export function FoundReportEditPhotoField({ photoUrl, photoEditor }: FoundReport
         </label>
         {photoUrl || imageSelection.accepted || imageSelection.candidate ? <div className="mt-4 w-full">
           <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-card">
-            {photoUrl && photoAction !== "REPLACE" ? <img src={photoUrl} alt="Existing found report photograph"
-              className={cn("absolute inset-0 h-full w-full object-contain", photoAction === "REMOVE" && "opacity-35")} /> : null}
-            {photoAction === "REPLACE" && imageSelection.accepted ? <img src={imageSelection.accepted.objectUrl}
-              alt={`Selected replacement photo: ${imageSelection.accepted.file.name}`} className="absolute inset-0 h-full w-full object-contain" /> : null}
+            {photoUrl && photoAction !== "REPLACE" ? <LayeredPhoto key={`${reportId}:${photoUrl}`} resetKey={reportId} src={photoUrl} alt="Existing found report photograph"
+              className={cn(photoAction === "REMOVE" && "opacity-35")}
+              backgroundClassName={photoAction === "REMOVE" ? "opacity-35" : undefined} /> : null}
+            {photoAction === "REPLACE" && imageSelection.accepted ? <LayeredPhoto key={imageSelection.accepted.id} resetKey={reportId} src={imageSelection.accepted.objectUrl}
+              alt={`Selected replacement photo: ${imageSelection.accepted.file.name}`} /> : null}
             {imageSelection.candidate ? <img src={imageSelection.candidate.objectUrl} alt="" aria-hidden="true"
               onLoad={() => handleCandidateLoad(imageSelection.candidate!)} onError={() => handleCandidateError(imageSelection.candidate!)}
-              className="absolute inset-0 h-full w-full object-contain opacity-0" /> : null}
+              className="opacity-0" /> : null}
             {photoAction === "REMOVE" ? <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 p-2 text-center text-sm font-bold">This photograph will be removed when you save.</span> : null}
           </div>
           {imageSelection.accepted ? <p className="mt-2 text-sm font-semibold" role="status">Accepted photo: {imageSelection.accepted.file.name}</p> : null}

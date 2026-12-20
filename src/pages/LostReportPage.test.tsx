@@ -166,7 +166,8 @@ function installObjectUrlMocks() {
 }
 
 function getPreview(container: HTMLElement, url: string) {
-  return container.querySelector<HTMLImageElement>(`img[src="${url}"]`);
+  const images = container.querySelectorAll<HTMLImageElement>(`img[src="${url}"]`);
+  return images.item(images.length - 1);
 }
 
 function dispatchSelection(input: HTMLInputElement, file: File) {

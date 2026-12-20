@@ -1,13 +1,13 @@
-import { render, within } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AuthContext } from "@/auth/AuthContext";
 
-function renderNav(path = "/") {
+function renderNav(path = "/", authenticated = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthContext.Provider value={{ hasAccessToken: false, setAccessToken: () => true, logout: () => undefined }}>
+      <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
         <MobileNav />
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -88,9 +88,11 @@ describe("MobileNav", () => {
   });
 
   it("keeps the account menu available on my reports", () => {
-    const { container } = renderNav("/my-reports");
+    const { container } = renderNav("/my-reports", true);
 
     const nav = within(container).getByRole("navigation", { name: "Mobile" });
     expect(within(nav).getByRole("button", { name: "Account" })).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole("button", { name: "Account" }));
+    expect(within(nav).getByRole("menuitem", { name: "My reports" })).toHaveAttribute("href", "/my-reports");
   });
 });

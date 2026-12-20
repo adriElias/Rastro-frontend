@@ -4,13 +4,15 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { LoginForm } from "@/components/auth/login-form";
 
-type ReturnRoute = "/" | "/report/lost" | "/report/found";
+type ReturnRoute = "/" | "/report/lost" | "/report/found" | "/my-reports" | "/profile";
 
 const reportLoginMessages: Record<Exclude<ReturnRoute, "/">, string> = {
   "/report/lost":
     "Log in to create a lost pet report. You'll continue where you left off after logging in.",
   "/report/found":
     "Log in to create a found pet report. You'll continue where you left off after logging in.",
+  "/my-reports": "Log in to view your reports. You'll continue where you left off after logging in.",
+  "/profile": "Log in to manage your profile. You'll continue where you left off after logging in.",
 };
 
 function getReturnTo(state: unknown): ReturnRoute | undefined {
@@ -18,6 +20,7 @@ function getReturnTo(state: unknown): ReturnRoute | undefined {
 
   const returnTo = (state as { returnTo?: unknown }).returnTo;
   return returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
+    || returnTo === "/my-reports" || returnTo === "/profile"
     ? returnTo
     : undefined;
 }

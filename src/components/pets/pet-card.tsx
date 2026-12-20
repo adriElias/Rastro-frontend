@@ -3,22 +3,30 @@ import { Link } from "react-router";
 import { displayName, relativeTime, type Pet } from "@/lib/data";
 import type { LostReport } from "@/services/lostReports";
 import type { FoundReport } from "@/services/foundReports";
+import type { MyReport } from "@/services/myReports";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/pets/status-badge";
 import { ReportPhoto } from "@/components/reports/ReportPhoto";
+import { LayeredPhoto } from "@/components/reports/LayeredPhoto";
 
 type PetCardProps = {
   className?: string;
   priority?: boolean;
   compact?: boolean;
-} & ({ pet: Pet; report?: never } | { report: LostReport | FoundReport; pet?: never });
+} & ({ pet: Pet; report?: never } | { report: LostReport | FoundReport | MyReport; pet?: never });
 
 export function PetCard({ pet, report, className, priority = false, compact = false }: PetCardProps) {
   const image = report?.photoUrl || pet?.image || "/placeholder.svg";
   const animalType = report?.animalType ?? pet?.breed ?? "";
   const description = report?.description ?? pet?.title ?? "";
-  const reportDate = report ? ("lostAt" in report ? report.lostAt : report.foundAt) : pet?.date;
-  const foundReport = report && "foundAt" in report ? report : null;
+  const reportDate = report
+    ? "type" in report ? report.type === "FOUND" ? report.foundAt : report.lostAt
+      : "lostAt" in report ? report.lostAt : report.foundAt
+    : pet?.date;
+  const foundReport = report
+    ? "type" in report ? report.type === "FOUND" ? report : null
+      : "foundAt" in report ? report : null
+    : null;
   const id = report?.id ?? pet?.id;
   const date = reportDate;
   const reportType = foundReport ? "found" : "lost";
@@ -36,13 +44,16 @@ export function PetCard({ pet, report, className, priority = false, compact = fa
           compact ? "aspect-[4/3]" : "aspect-[4/3.4]",
         )}
       >
-        {report ? <ReportPhoto src={report.photoUrl} animalType={report.animalType} alt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`}
+        {report ? <ReportPhoto reportId={report.id} src={report.photoUrl} animalType={report.animalType} alt={`${foundReport ? "Found" : "Lost"} report: ${report.title}`}
+          presentation="cover"
           priority={priority}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" /> : <img
-          src={image} alt={`${displayName(pet!)}, ${pet!.breed}`} loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />}
+          className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" /> : <LayeredPhoto
+          src={image} alt={`${displayName(pet!)}, ${pet!.breed}`} priority={priority}
+        presentation="cover"
+        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+        className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+        />}
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
           <StatusBadge status={report ? reportType : pet!.status} pulse />
           {foundReport ? (

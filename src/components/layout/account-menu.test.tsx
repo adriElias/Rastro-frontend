@@ -47,6 +47,7 @@ describe("AccountMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
 
     expect(screen.getByRole("menuitem", { name: "My profile" })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("menuitem", { name: "My reports" })).toHaveAttribute("href", "/my-reports");
     fireEvent.click(screen.getByRole("menuitem", { name: "Log out" }));
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();

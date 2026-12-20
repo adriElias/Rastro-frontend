@@ -17,6 +17,9 @@ describe("ReportPhotoField", () => {
     await screen.findByText("Loading photo preview: first.png");
     fireEvent.load(container.querySelector("img[src='blob:first']")!);
     await waitFor(() => expect(onFileChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: "first.png" })));
+    expect(container.querySelector("img[alt='Selected photo: first.png']")).toHaveClass("object-contain");
+    expect(container.querySelector("img[aria-hidden='true']")).toHaveAttribute("src", "blob:first");
+    expect(container.querySelector("img[aria-hidden='true']")).toHaveClass("object-cover", "blur-md", "scale-110");
 
     fireEvent.change(screen.getByLabelText("Replace photo"), {
       target: { files: [new File(["second"], "second.png", { type: "image/png" })] },

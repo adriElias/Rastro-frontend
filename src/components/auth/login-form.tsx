@@ -51,6 +51,7 @@ export function LoginForm() {
         const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
         navigate(
           returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
+            || returnTo === "/my-reports" || returnTo === "/profile"
             ? returnTo
             : "/",
           { replace: true },

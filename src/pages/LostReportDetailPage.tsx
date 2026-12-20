@@ -77,7 +77,7 @@ export function LostReportDetailPage() {
         <main className="min-w-0">
           <div className={cn(card, "overflow-hidden")}>
             <div className="relative aspect-[16/10] bg-muted sm:aspect-[16/8]">
-              <ReportPhoto src={report.photoUrl} animalType={report.animalType} alt={report.title} className="absolute inset-0 size-full object-cover" />
+              <ReportPhoto reportId={report.id} src={report.photoUrl} animalType={report.animalType} alt={report.title} className="size-full" />
               <StatusBadge status="lost" className="absolute left-4 top-4" />
             </div>
             <div className="p-5 sm:p-8">

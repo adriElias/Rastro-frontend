@@ -84,6 +84,8 @@ describe("FOUND report editing", () => {
     expect(screen.getByRole("checkbox", { name: /I am currently taking care/i })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: /I agree to show my phone/i })).toBeChecked();
     expect(screen.getByRole("img", { name: "Existing found report photograph" })).toHaveAttribute("src", editData.photoUrl);
+    expect(screen.getByRole("img", { name: "Existing found report photograph" })).toHaveClass("object-contain");
+    expect(container.querySelector("img[aria-hidden='true']")).toHaveAttribute("src", editData.photoUrl);
 
     fireEvent.change(screen.getByLabelText("Report title"), { target: { value: "Updated dog" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -149,6 +151,7 @@ describe("FOUND report editing", () => {
     fireEvent.change(screen.getByLabelText("Choose replacement photo"), { target: { files: [photo] } });
     fireEvent.load(container.querySelector("img[src='blob:found-replacement']")!);
     expect(screen.getByRole("img", { name: `Selected replacement photo: ${photo.name}` })).toHaveAttribute("src", "blob:found-replacement");
+    expect(screen.getByRole("img", { name: `Selected replacement photo: ${photo.name}` })).toHaveClass("object-contain");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByRole("heading", { name: "Updated dog" })).toBeInTheDocument();

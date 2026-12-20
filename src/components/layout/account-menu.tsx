@@ -42,6 +42,9 @@ export function AccountMenu({ className, label }: { className?: string; label?: 
               <Link role="menuitem" to="/profile" onClick={() => setOpenFor(null)} className={itemClass}>
                 My profile
               </Link>
+              <Link role="menuitem" to="/my-reports" onClick={() => setOpenFor(null)} className={itemClass}>
+                My reports
+              </Link>
               <button role="menuitem" type="button" onClick={handleLogout} className={itemClass}>
                 <LogOut className="size-4" aria-hidden="true" />Log out
               </button>

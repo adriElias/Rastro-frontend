@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import { validateImageMetadata } from "@/components/reports/imageValidation";
+import { LayeredPhoto } from "@/components/reports/LayeredPhoto";
 
 type ImageResource = { id: number; file: File; objectUrl: string };
 
@@ -123,12 +124,13 @@ export function ReportPhotoField({ value, onFileChange, onPendingChange }: Repor
             <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-card">
             {[candidate, accepted].filter((resource): resource is ImageResource => resource !== null).map((resource) => {
               const isCandidate = resource.id === candidate?.id;
-              return <img key={resource.id} src={resource.objectUrl}
+              return <LayeredPhoto key={resource.id} resetKey={String(resource.id)} src={resource.objectUrl}
                 alt={isCandidate ? "" : `Selected photo: ${resource.file.name}`}
-                aria-hidden={isCandidate || undefined}
+                foregroundAriaHidden={isCandidate}
+                backgroundEnabled={!isCandidate}
                 onLoad={isCandidate ? () => acceptCandidate(resource) : undefined}
                 onError={isCandidate ? () => rejectCandidate(resource) : undefined}
-                className={`absolute inset-0 h-full w-full object-contain ${isCandidate ? "opacity-0" : ""}`} />;
+                className={isCandidate ? "opacity-0" : undefined} />;
             })}
             </div>
             {accepted ? <p className="mt-2 text-sm font-semibold" role="status">Accepted photo: {accepted.file.name}</p> : null}

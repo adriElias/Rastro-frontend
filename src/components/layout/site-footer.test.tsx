@@ -21,6 +21,7 @@ describe("SiteFooter", () => {
       "href",
       "/lost",
     );
+    expect(within(footer).getByRole("link", { name: "My reports" })).toHaveAttribute("href", "/my-reports");
     expect(within(footer).getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
       "/register",
