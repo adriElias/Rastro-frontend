@@ -109,12 +109,14 @@ describe("FoundReportDetailPage", () => {
 
   it("does not show previously revealed contact after logout", async () => {
     vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
-    vi.spyOn(foundReports, "getFoundReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });
+    const contact = vi.spyOn(foundReports, "getFoundReportContact").mockResolvedValue({ phoneNumber: "+34600111222" });
     const renderSession = (authenticated: boolean) => <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
       <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
     </AuthContext.Provider>;
     const view = render(renderSession(true));
     fireEvent.click(await screen.findByRole("button", { name: "Contact reporter" }));
+    expect(contact).toHaveBeenCalledOnce();
+    expect(contact.mock.calls[0]?.[1]?.aborted).toBe(false);
     expect(await screen.findByRole("link", { name: "+34600111222" })).toBeInTheDocument();
     view.rerender(renderSession(false));
     await waitFor(() => expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument());
@@ -123,13 +125,16 @@ describe("FoundReportDetailPage", () => {
   it("ignores a delayed phone response after the authenticated session changes", async () => {
     vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
     let resolveContact!: (value: { phoneNumber: string | null }) => void;
-    vi.spyOn(foundReports, "getFoundReportContact").mockReturnValue(new Promise((resolve) => { resolveContact = resolve; }));
+    const contact = vi.spyOn(foundReports, "getFoundReportContact").mockReturnValue(new Promise((resolve) => { resolveContact = resolve; }));
     const renderSession = (authenticated: boolean) => <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
       <MemoryRouter initialEntries={["/found/found-1"]}><Routes><Route path="/found/:id" element={<FoundReportDetailPage />} /></Routes></MemoryRouter>
     </AuthContext.Provider>;
     const view = render(renderSession(true));
     fireEvent.click(await screen.findByRole("button", { name: "Contact reporter" }));
+    const signal = contact.mock.calls[0]?.[1];
+    expect(signal).toBeInstanceOf(AbortSignal);
     view.rerender(renderSession(false));
+    expect(signal?.aborted).toBe(true);
     resolveContact({ phoneNumber: "+34600111222" });
     await waitFor(() => expect(screen.queryByRole("link", { name: "+34600111222" })).not.toBeInTheDocument());
   });
