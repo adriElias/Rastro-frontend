@@ -15,6 +15,7 @@ import { RequireAuth } from "@/router/RequireAuth";
 import { FoundReportEditPage } from "@/pages/FoundReportEditPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { MyReportsPage } from "@/pages/MyReportsPage";
+import { CommunityMapPage } from "@/pages/CommunityMapPage";
 
 function PageNotAvailable() {
   return (
@@ -37,6 +38,7 @@ export function AppRouter() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="/map" element={<CommunityMapPage />} />
         <Route path="/lost" element={<LostReportsPage />} />
         <Route path="/found" element={<FoundReportsPage />} />
         <Route path="/found/:id" element={<FoundReportDetailPage />} />

@@ -13,14 +13,11 @@ import {
   normalizeSearchRadiusKm,
   type Coordinates,
 } from "@/components/reports/locationValidation";
+import { getGeoapifyApiKey, getGeoapifyTileUrl, MAP_TILE_ATTRIBUTION } from "@/components/maps/mapConfiguration";
 import "@/components/reports/LocationMapPicker.css";
 
 const INITIAL_VIEW: [number, number] = [41.3874, 2.1686];
 const INITIAL_ZOOM = 12;
-const GEOAPIFY_STYLE = "positron";
-const GEOAPIFY_TILE_URL = `https://maps.geoapify.com/v1/tile/${GEOAPIFY_STYLE}/{z}/{x}/{y}.png`;
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> | Powered by <a href="https://www.geoapify.com/">Geoapify</a>';
 const SEARCH_RADIUS_PATH_OPTIONS: PathOptions = {
   color: "var(--primary)",
   fillColor: "var(--primary)",
@@ -138,7 +135,7 @@ export function LocationMapPicker({
   maxSearchRadiusKm = 20,
 }: LocationMapPickerProps) {
   const [tileError, setTileError] = useState(false);
-  const apiKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
+  const apiKey = getGeoapifyApiKey();
   const mapLocation = selectedLocation
     ? normalizeCoordinates(selectedLocation.latitude, selectedLocation.longitude)
     : null;
@@ -158,7 +155,7 @@ export function LocationMapPicker({
     );
   }
 
-  const tileUrl = `${GEOAPIFY_TILE_URL}?apiKey=${encodeURIComponent(apiKey)}`;
+  const tileUrl = getGeoapifyTileUrl(apiKey);
 
   return (
     <div
@@ -177,7 +174,7 @@ export function LocationMapPicker({
         <MapLocationClickHandler onLocationChange={onLocationChange} />
         <TileLayer
           url={tileUrl}
-          attribution={TILE_ATTRIBUTION}
+          attribution={MAP_TILE_ATTRIBUTION}
           maxZoom={20}
           eventHandlers={{
             tileerror: () => setTileError(true),

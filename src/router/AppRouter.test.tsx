@@ -13,6 +13,10 @@ import * as foundReports from "@/services/foundReports";
 import * as userProfile from "@/services/userProfile";
 import * as myReports from "@/services/myReports";
 
+vi.mock("@/components/community-map/CommunityMap", () => ({
+  CommunityMap: ({ filter }: { filter?: string }) => <div role="region" aria-label="Interactive animal report map" data-filter={filter ?? "ALL"} />,
+}));
+
 function LocationProbe() {
   const location = useLocation();
   const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
@@ -95,6 +99,25 @@ afterEach(() => {
 
 describe("AppRouter report routes", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("routes the full community map publicly", () => {
+    const { container } = renderRouter({ entries: ["/map"] });
+    const content = within(container);
+
+    expect(content.getByRole("heading", { level: 1, name: "Community map" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/map");
+    expect(content.getByRole("region", { name: "Interactive animal report map" })).toHaveAttribute("data-filter", "ALL");
+    expect(content.getByRole("group", { name: "Filter reports by type" })).toBeInTheDocument();
+    expect(content.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(content.getByRole("button", { name: "Found" }));
+    expect(content.getByRole("region", { name: "Interactive animal report map" })).toHaveAttribute("data-filter", "FOUND");
+  });
+
+  it("renders the shared interactive map in the Home page", () => {
+    const { container } = renderRouter({ entries: ["/"] });
+
+    expect(within(container).getByRole("region", { name: "Interactive animal report map" })).toHaveAttribute("data-filter", "ALL");
+  });
 
   it("routes public FOUND listing and detail while preserving the LOST detail route", async () => {
     vi.spyOn(foundReports, "listFoundReports").mockResolvedValue({

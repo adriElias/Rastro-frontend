@@ -1,0 +1,303 @@
+.rastro-community-map {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 20rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.75rem;
+  background: var(--muted);
+}
+
+.rastro-community-map--compact {
+  min-height: 26rem;
+  height: 100%;
+  border: 0;
+  border-radius: 1.5rem;
+}
+
+.rastro-community-map__leaflet,
+.rastro-community-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  font-family: var(--font-sans), sans-serif;
+}
+
+.rastro-community-map--compact .rastro-community-map__leaflet,
+.rastro-community-map--compact .leaflet-container {
+  min-height: 26rem;
+}
+
+.rastro-community-map .leaflet-control-zoom {
+  margin: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.rastro-community-map .leaflet-control-zoom a {
+  color: var(--foreground);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.rastro-community-map .leaflet-control-zoom a:hover {
+  color: var(--primary);
+  background: var(--accent);
+}
+
+.rastro-community-map .leaflet-control-zoom a:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.rastro-community-map .leaflet-control-attribution {
+  max-width: calc(100% - 0.75rem);
+  padding: 2px 6px;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  border-top-left-radius: 0.75rem;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.58rem;
+  line-height: 1.4;
+}
+
+.rastro-community-map .leaflet-control-attribution a {
+  color: var(--accent-foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rastro-report-icon,
+.rastro-current-location-icon {
+  border: 0;
+  background: transparent;
+}
+
+.rastro-report-pin {
+  position: relative;
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background: var(--primary);
+  border: 3px solid var(--card);
+  border-radius: 50% 50% 50% 0;
+  box-shadow: var(--shadow-lift);
+  transform: rotate(-45deg);
+}
+
+.rastro-report-icon--found .rastro-report-pin {
+  background: var(--info);
+}
+
+.rastro-report-icon--mixed .rastro-report-pin {
+  background: linear-gradient(135deg, var(--primary) 0 50%, var(--info) 50% 100%);
+}
+
+.rastro-report-pin > svg,
+.rastro-current-location-pin > svg {
+  flex: none;
+  transform: rotate(45deg);
+}
+
+.rastro-report-pin__count {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.55rem;
+  display: flex;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.2rem;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.65rem;
+  font-weight: 900;
+  transform: rotate(45deg);
+}
+
+.rastro-current-location-pin {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background: var(--info);
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--info) 22%, transparent), 0 4px 14px rgb(25 35 50 / 30%);
+}
+
+.rastro-community-map__controls {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 2.25rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rastro-community-map__control {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+
+.rastro-community-map__control:hover {
+  color: var(--primary);
+  background: var(--accent);
+}
+
+.rastro-community-map__control:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rastro-community-map__notice,
+.rastro-community-map__location-error,
+.rastro-community-map__tile-error {
+  position: absolute;
+  right: 4rem;
+  bottom: 2.25rem;
+  left: 0.75rem;
+  z-index: 1000;
+  width: fit-content;
+  max-width: min(34rem, calc(100% - 5rem));
+  margin: 0 auto;
+  padding: 0.6rem 0.85rem;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rastro-community-map__notice--error,
+.rastro-community-map__location-error,
+.rastro-community-map__tile-error {
+  color: var(--destructive);
+}
+
+.rastro-community-map__location-error {
+  top: 0.75rem;
+  right: auto;
+  bottom: auto;
+  left: 0.75rem;
+  width: auto;
+  max-width: calc(100% - 5.5rem);
+  margin: 0;
+}
+
+.rastro-community-map__tile-error {
+  right: 0.75rem;
+  bottom: 5.5rem;
+  left: auto;
+  width: auto;
+  max-width: calc(100% - 1.5rem);
+  margin: 0;
+}
+
+.rastro-community-map__unavailable {
+  display: flex;
+  min-height: 20rem;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  color: var(--muted-foreground);
+  background: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 1.75rem;
+  text-align: center;
+}
+
+.rastro-community-map__popup .leaflet-popup-content-wrapper {
+  border-radius: 1.25rem;
+}
+
+.rastro-community-map__popup .leaflet-popup-content {
+  width: min(19rem, calc(100vw - 5rem)) !important;
+  margin: 0.75rem;
+}
+
+.rastro-community-map__popup-list {
+  max-height: min(22rem, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rastro-community-map__summary {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.7rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rastro-community-map__summary:last-child {
+  border-bottom: 0;
+}
+
+.rastro-community-map__summary-photo {
+  position: relative;
+  height: 5rem;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--muted);
+}
+
+.rastro-community-map__summary-content {
+  min-width: 0;
+}
+
+.rastro-community-map__report-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rastro-community-map__report-type--lost {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.rastro-community-map__report-type--found {
+  color: white;
+  background: var(--info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rastro-community-map__control {
+    transition: none;
+  }
+}

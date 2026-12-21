@@ -40,6 +40,13 @@ describe("SiteHeader", () => {
     );
   });
 
+  it("keeps the community map link active on the public map route", () => {
+    const { container } = renderHeader("/map");
+    const nav = within(container).getByRole("navigation", { name: "Main" });
+
+    expect(within(nav).getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("links Home to the public root route", () => {
     const { container } = renderHeader("/");
 
