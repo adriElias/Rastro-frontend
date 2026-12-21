@@ -5,6 +5,7 @@ import {
   clearAccessTokenIfCurrent,
   getAccessToken,
   getAccessTokenRole,
+  getAccessTokenSubject,
   initializeAccessToken,
   isValidAccessToken,
   setAccessToken,
@@ -48,6 +49,7 @@ describe("authTokenStore", () => {
   it("exposes only supported role claims from the current token", () => {
     setAccessToken(token(Math.floor(Date.now() / 1000) + 900, "admin", "ADMIN"));
     expect(getAccessTokenRole()).toBe("ADMIN");
+    expect(getAccessTokenSubject()).toBe("admin");
 
     setAccessToken(token(Math.floor(Date.now() / 1000) + 900, "user", "OWNER"));
     expect(getAccessTokenRole()).toBeNull();

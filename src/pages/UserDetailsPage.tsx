@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { Link, useParams } from "react-router";
 import {
@@ -11,9 +11,21 @@ import {
   type AdminProfileFieldErrors,
   type AdminProfileValues,
 } from "@/components/admin/UserEditForm";
+import {
+  AccountStatusConfirmationDialog,
+  type AccountStatusOperation,
+} from "@/components/admin/AccountStatusConfirmationDialog";
 import { PageContainer, PageHeader } from "@/components/layout/page-parts";
 import { Button } from "@/components/ui/button";
-import { getAdminUser, updateAdminUser, AdminApiError, type AdminUserDetails } from "@/services/adminUsers";
+import { useAuth } from "@/auth/useAuth";
+import {
+  blockAdminUser,
+  getAdminUser,
+  updateAdminUser,
+  AdminApiError,
+  reactivateAdminUser,
+  type AdminUserDetails,
+} from "@/services/adminUsers";
 import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +39,7 @@ function formatRegistrationDate(value: string) {
 
 export function UserDetailsPage() {
   const { id = "" } = useParams();
+  const auth = useAuth();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const requestKey = `${id}:${loadAttempt}`;
   const [loaded, setLoaded] = useState<LoadedUser | null>(null);
@@ -36,6 +49,10 @@ export function UserDetailsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const [successMessage, setSuccessMessage] = useState<string>();
+  const [statusOperation, setStatusOperation] = useState<AccountStatusOperation | null>(null);
+  const [isStatusPending, setIsStatusPending] = useState(false);
+  const [statusError, setStatusError] = useState<string>();
+  const [statusSuccess, setStatusSuccess] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,6 +131,39 @@ export function UserDetailsPage() {
     }
   }
 
+  const cancelStatusChange = useCallback(() => {
+    if (isStatusPending) return;
+    setStatusOperation(null);
+    setStatusError(undefined);
+  }, [isStatusPending]);
+
+  async function confirmStatusChange() {
+    if (!currentUser || !statusOperation || isStatusPending) return;
+    setIsStatusPending(true);
+    setStatusError(undefined);
+    setStatusSuccess(undefined);
+    try {
+      const result = statusOperation === "block"
+        ? await blockAdminUser(currentUser.id)
+        : await reactivateAdminUser(currentUser.id);
+      setLoaded({ key: requestKey, user: { ...currentUser, accountStatus: result.accountStatus } });
+      setStatusOperation(null);
+      setStatusSuccess(result.changed
+        ? (result.accountStatus === "BLOCKED" ? "Account deactivated." : "Account reactivated.")
+        : (result.accountStatus === "BLOCKED" ? "Account is already deactivated." : "Account is already active."));
+    } catch (error) {
+      if (error instanceof AdminApiError && error.code === "SELF_BLOCKING") {
+        setStatusError("You cannot deactivate your own account.");
+      } else if (error instanceof AdminApiError && error.code === "LAST_ACTIVE_ADMIN") {
+        setStatusError("The last active administrator cannot be deactivated.");
+      } else {
+        setStatusError(error instanceof Error ? error.message : "Unable to update account status. Please try again.");
+      }
+    } finally {
+      setIsStatusPending(false);
+    }
+  }
+
   if (isLoading) {
     return (
       <PageContainer className="py-10 sm:py-12">
@@ -146,6 +196,8 @@ export function UserDetailsPage() {
     );
   }
 
+  const isSelfAdministrator = currentUser.role === "ADMIN" && auth.subject === currentUser.id;
+
   return (
     <PageContainer className="py-2 sm:py-4">
       <Link to="/admin/users" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-primary underline underline-offset-2">
@@ -158,7 +210,18 @@ export function UserDetailsPage() {
       />
 
       <section className={cn(card, "mt-5 p-5 sm:p-7")} aria-labelledby="account-information-title">
-        <h2 id="account-information-title" className="text-xl font-bold">Account information</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="account-information-title" className="text-xl font-bold">Account information</h2>
+          {currentUser.accountStatus === "BLOCKED" ? (
+            <Button type="button" onClick={() => { setStatusError(undefined); setStatusOperation("reactivate"); }}>
+              Reactivate account
+            </Button>
+          ) : !isSelfAdministrator ? (
+            <Button type="button" variant="destructive" onClick={() => { setStatusError(undefined); setStatusOperation("block"); }}>
+              Deactivate account
+            </Button>
+          ) : null}
+        </div>
         <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground">Email</dt>
@@ -183,6 +246,12 @@ export function UserDetailsPage() {
         </dl>
       </section>
 
+      {statusSuccess ? (
+        <p role="status" className="mt-4 rounded-2xl bg-secondary/50 px-4 py-3 text-sm font-semibold text-secondary-foreground">
+          {statusSuccess}
+        </p>
+      ) : null}
+
       <UserEditForm
         values={values}
         errors={errors}
@@ -191,6 +260,14 @@ export function UserDetailsPage() {
         successMessage={successMessage}
         onChange={updateField}
         onSubmit={handleSubmit}
+      />
+      <AccountStatusConfirmationDialog
+        user={currentUser}
+        operation={statusOperation}
+        pending={isStatusPending}
+        error={statusError}
+        onCancel={cancelStatusChange}
+        onConfirm={confirmStatusChange}
       />
     </PageContainer>
   );

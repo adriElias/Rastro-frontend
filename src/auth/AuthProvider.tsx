@@ -9,6 +9,7 @@ import {
   clearAccessToken,
   getAccessToken,
   getAccessTokenRole,
+  getAccessTokenSubject,
   getAccessTokenVersion,
   initializeAccessToken,
   setAccessToken,
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       hasAccessToken: accessToken !== null,
       role: getAccessTokenRole(),
+      subject: getAccessTokenSubject(),
       sessionVersion,
       setAccessToken,
       logout: clearAccessToken,

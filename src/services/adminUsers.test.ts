@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/services/apiClient";
 import {
   AdminApiError,
+  blockAdminUser,
   getAdminUser,
   listAdminUsers,
+  reactivateAdminUser,
   updateAdminUser,
   type AdminUserDetails,
   type AdminUserPage,
@@ -99,5 +101,18 @@ describe("admin user API service", () => {
 
     await expect(updateAdminUser(userDetails.id, patch, signal)).resolves.toEqual(userDetails);
     expect(request).toHaveBeenCalledWith(`/v1/admin/users/${userDetails.id}`, patch, { signal });
+  });
+
+  it.each([
+    ["block", blockAdminUser, "block", "BLOCKED"],
+    ["reactivate", reactivateAdminUser, "reactivate", "ACTIVE"],
+  ] as const)("posts the explicit %s operation to the matching endpoint", async (_operation, call, path, status) => {
+    const request = vi.spyOn(apiClient, "post").mockResolvedValue({
+      data: { id: userDetails.id, previousStatus: status === "BLOCKED" ? "ACTIVE" : "BLOCKED", accountStatus: status, changed: true },
+    } as never);
+    const signal = new AbortController().signal;
+
+    await expect(call(userDetails.id, signal)).resolves.toMatchObject({ accountStatus: status, changed: true });
+    expect(request).toHaveBeenCalledWith(`/v1/admin/users/${userDetails.id}/${path}`, undefined, { signal });
   });
 });

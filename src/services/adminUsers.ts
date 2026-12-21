@@ -24,6 +24,13 @@ export type AdminUserUpdateRequest = {
   phoneNumber?: string | null;
 };
 
+export type AdminAccountStatusResult = {
+  id: string;
+  previousStatus: AdminAccountStatus;
+  accountStatus: AdminAccountStatus;
+  changed: boolean;
+};
+
 export type AdminUserPage = {
   content: AdminUserSummary[];
   page: number;
@@ -119,6 +126,32 @@ export async function updateAdminUser(
     const response = await apiClient.patch<AdminUserDetails>(
       `/v1/admin/users/${encodeURIComponent(id)}`,
       payload,
+      { signal },
+    );
+    return response.data;
+  } catch (error) {
+    throw mapAdminError(error);
+  }
+}
+
+export async function blockAdminUser(id: string, signal?: AbortSignal): Promise<AdminAccountStatusResult> {
+  try {
+    const response = await apiClient.post<AdminAccountStatusResult>(
+      `/v1/admin/users/${encodeURIComponent(id)}/block`,
+      undefined,
+      { signal },
+    );
+    return response.data;
+  } catch (error) {
+    throw mapAdminError(error);
+  }
+}
+
+export async function reactivateAdminUser(id: string, signal?: AbortSignal): Promise<AdminAccountStatusResult> {
+  try {
+    const response = await apiClient.post<AdminAccountStatusResult>(
+      `/v1/admin/users/${encodeURIComponent(id)}/reactivate`,
+      undefined,
       { signal },
     );
     return response.data;

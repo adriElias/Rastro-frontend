@@ -58,8 +58,20 @@ function roleFromToken(token: string | null): AccountRole | null {
   return role === "ADMIN" || role === "USER" ? role : null;
 }
 
+function subjectFromToken(token: string | null): string | null {
+  if (!token) return null;
+  const payload = decodePayload(token);
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
+  const subject = (payload as { sub?: unknown }).sub;
+  return typeof subject === "string" && subject.length > 0 ? subject : null;
+}
+
 export function getAccessTokenRole(): AccountRole | null {
   return roleFromToken(currentToken);
+}
+
+export function getAccessTokenSubject(): string | null {
+  return subjectFromToken(currentToken);
 }
 
 export function isValidAccessToken(token: string) {
