@@ -548,7 +548,10 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                   aria-describedby={ageUnitError ? "age-help age-unit-error" : "age-help"}
                   onChange={(event) => {
                     const value = event.target.value;
-                    if (value === "" || value === "MONTHS" || value === "YEARS") setAgeUnit(value);
+                    if (value === "" || value === "MONTHS" || value === "YEARS") {
+                      setAgeUnit(value);
+                      if (approxAge.trim() !== "") markValidated("approxAge", "ageUnit");
+                    }
                   }}
                   onBlur={() => markValidated("approxAge", "ageUnit")}
                   className="h-13 w-full appearance-none rounded-full border border-border bg-card px-5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/15 aria-[invalid=true]:border-destructive"

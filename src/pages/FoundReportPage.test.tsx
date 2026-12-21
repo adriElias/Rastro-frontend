@@ -83,6 +83,23 @@ describe("FoundReportPage", () => {
     expect(screen.getByRole("radio", { name: "20 km" })).toBeInTheDocument();
   });
 
+  it("revalidates FOUND age immediately on unit changes and preserves the entered value", () => {
+    renderPage();
+    const age = screen.getByLabelText(/approximate age/i);
+    const unit = screen.getByRole("combobox", { name: "Age unit" });
+
+    fireEvent.change(age, { target: { value: "45" } });
+    fireEvent.change(unit, { target: { value: "MONTHS" } });
+    fireEvent.change(unit, { target: { value: "YEARS" } });
+
+    expect(age).toHaveValue("45");
+    expect(screen.getByText("Age must be a whole number between 1 and 40 years.")).toBeInTheDocument();
+
+    fireEvent.change(unit, { target: { value: "MONTHS" } });
+    expect(age).toHaveValue("45");
+    expect(screen.queryByText("Age must be a whole number between 1 and 480 months.")).not.toBeInTheDocument();
+  });
+
   it("keeps CREATE FOUND actions sticky within the form", () => {
     renderPage();
     const actions = screen.getByRole("group", { name: "Report actions" });

@@ -126,7 +126,12 @@ export function FoundReportFields({
               {approxAgeError ? <p className="mt-2 text-sm font-semibold text-destructive">{approxAgeError}</p> : null}</div>
             <div><Label htmlFor="found-age-unit" className="sr-only">Age unit</Label><div className="relative">
               <select id="found-age-unit" name="ageUnit" value={ageUnit} aria-invalid={ageUnitError ? true : undefined}
-                onChange={(event) => { if (event.target.value === "" || event.target.value === "MONTHS" || event.target.value === "YEARS") onAgeUnitChange(event.target.value); }}
+                onChange={(event) => {
+                  if (event.target.value === "" || event.target.value === "MONTHS" || event.target.value === "YEARS") {
+                    onAgeUnitChange(event.target.value);
+                    if (approxAge.trim() !== "") markValidated("approxAge", "ageUnit");
+                  }
+                }}
                 onBlur={() => markValidated("approxAge", "ageUnit")} className="h-13 w-full appearance-none rounded-full border border-border bg-card px-5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/15">
                 <option value="">Select a unit</option><option value="MONTHS">Months</option><option value="YEARS">Years</option>
               </select><ChevronDown className="pointer-events-none absolute right-5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

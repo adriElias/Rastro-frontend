@@ -421,6 +421,25 @@ describe("LostReportPage", () => {
     expect(age).toHaveValue("");
   });
 
+  it("revalidates age immediately when its unit changes without changing the entered value", () => {
+    const { container } = renderPage();
+    const content = within(container);
+    const age = content.getByLabelText(/approximate age/i);
+    const ageUnit = content.getByRole("combobox", { name: "Age unit" });
+
+    fireEvent.change(age, { target: { value: "45" } });
+    fireEvent.change(ageUnit, { target: { value: "MONTHS" } });
+    expect(content.queryByText("Age must be a whole number between 1 and 480 months.")).not.toBeInTheDocument();
+
+    fireEvent.change(ageUnit, { target: { value: "YEARS" } });
+    expect(age).toHaveValue("45");
+    expect(content.getByText("Age must be a whole number between 1 and 40 years.")).toBeInTheDocument();
+
+    fireEvent.change(ageUnit, { target: { value: "MONTHS" } });
+    expect(age).toHaveValue("45");
+    expect(content.queryByText("Age must be a whole number between 1 and 480 months.")).not.toBeInTheDocument();
+  });
+
   it("keeps lost date and approximate time controlled and required", () => {
     const { container } = renderPage();
     const content = within(container);
