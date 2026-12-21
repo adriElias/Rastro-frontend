@@ -1,6 +1,7 @@
 export const ACCESS_TOKEN_STORAGE_KEY = "rastro.accessToken";
 
 type Listener = () => void;
+export type AccountRole = "USER" | "ADMIN";
 
 let currentToken: string | null = null;
 let accessTokenVersion = 0;
@@ -47,6 +48,18 @@ function expiration(token: string) {
 
   const exp = (payload as { exp?: unknown }).exp;
   return typeof exp === "number" && Number.isFinite(exp) ? exp : null;
+}
+
+function roleFromToken(token: string | null): AccountRole | null {
+  if (!token) return null;
+  const payload = decodePayload(token);
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
+  const role = (payload as { role?: unknown }).role;
+  return role === "ADMIN" || role === "USER" ? role : null;
+}
+
+export function getAccessTokenRole(): AccountRole | null {
+  return roleFromToken(currentToken);
 }
 
 export function isValidAccessToken(token: string) {

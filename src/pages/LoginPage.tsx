@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { LoginForm } from "@/components/auth/login-form";
 
-type ReturnRoute = "/" | "/report/lost" | "/report/found" | "/my-reports" | "/profile";
+type ReturnRoute = "/" | "/report/lost" | "/report/found" | "/my-reports" | "/profile" | `/admin${string}`;
 
 const reportLoginMessages: Record<Exclude<ReturnRoute, "/">, string> = {
   "/report/lost":
@@ -19,10 +19,13 @@ function getReturnTo(state: unknown): ReturnRoute | undefined {
   if (typeof state !== "object" || state === null) return undefined;
 
   const returnTo = (state as { returnTo?: unknown }).returnTo;
-  return returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
-    || returnTo === "/my-reports" || returnTo === "/profile"
-    ? returnTo
-    : undefined;
+  if (returnTo === "/" || returnTo === "/report/lost" || returnTo === "/report/found"
+    || returnTo === "/my-reports" || returnTo === "/profile") return returnTo;
+  if (typeof returnTo !== "string") return undefined;
+  const isAdministrationRoute = returnTo === "/admin"
+    || returnTo === "/admin/users"
+    || /^\/admin\/users\/[0-9a-f-]+$/i.test(returnTo);
+  return isAdministrationRoute ? returnTo as ReturnRoute : undefined;
 }
 
 export function LoginPage() {
@@ -30,7 +33,10 @@ export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = getReturnTo(location.state);
-  const contextMessage = returnTo ? reportLoginMessages[returnTo] : undefined;
+  const contextMessage = returnTo && returnTo !== "/"
+    ? reportLoginMessages[returnTo as Exclude<ReturnRoute, "/">]
+      ?? "Log in to access the administration panel. You'll continue where you left off after logging in."
+    : undefined;
 
   useEffect(() => {
     const previousTitle = document.title;

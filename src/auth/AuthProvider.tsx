@@ -8,6 +8,7 @@ import { AuthContext } from "@/auth/AuthContext";
 import {
   clearAccessToken,
   getAccessToken,
+  getAccessTokenRole,
   getAccessTokenVersion,
   initializeAccessToken,
   setAccessToken,
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       hasAccessToken: accessToken !== null,
+      role: getAccessTokenRole(),
       sessionVersion,
       setAccessToken,
       logout: clearAccessToken,

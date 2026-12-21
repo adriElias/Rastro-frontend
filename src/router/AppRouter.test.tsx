@@ -43,21 +43,29 @@ function BackButton() {
 function TestAuthProvider({
   children,
   initiallyAuthenticated = false,
+  initialRole = "USER",
 }: {
   children: ReactNode;
   initiallyAuthenticated?: boolean;
+  initialRole?: "USER" | "ADMIN";
 }) {
   const [hasAccessToken, setHasAccessToken] = useState(initiallyAuthenticated);
+  const [role, setRole] = useState<"USER" | "ADMIN" | null>(initiallyAuthenticated ? initialRole : null);
   const value = useMemo(
     () => ({
       hasAccessToken,
+      role,
       setAccessToken: () => {
         setHasAccessToken(true);
+        setRole(initialRole);
         return true;
       },
-      logout: () => setHasAccessToken(false),
+      logout: () => {
+        setHasAccessToken(false);
+        setRole(null);
+      },
     }),
-    [hasAccessToken],
+    [hasAccessToken, initialRole, role],
   );
 
   return (
@@ -77,14 +85,16 @@ function renderRouter({
   entries,
   initialIndex,
   authenticated = false,
+  role = "USER",
 }: {
   entries: InitialEntry[];
   initialIndex?: number;
   authenticated?: boolean;
+  role?: "USER" | "ADMIN";
 }) {
   return render(
     <MemoryRouter initialEntries={entries} initialIndex={initialIndex}>
-      <TestAuthProvider initiallyAuthenticated={authenticated}>
+      <TestAuthProvider initiallyAuthenticated={authenticated} initialRole={role}>
         <AppRouter />
         <LocationProbe />
         <BackButton />
@@ -171,6 +181,32 @@ describe("AppRouter report routes", () => {
     expect(content.getByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
     expect(content.getByTestId("current-path")).toHaveTextContent("/login");
     expect(content.getByTestId("return-to")).toHaveTextContent("/my-reports");
+  });
+
+  it("redirects anonymous administration visits to Login and preserves the requested path", () => {
+    const { container } = renderRouter({ entries: ["/admin/users"] });
+    const content = within(container);
+
+    expect(content.getByRole("heading", { name: "Good to see you again" })).toBeInTheDocument();
+    expect(content.getByTestId("current-path")).toHaveTextContent("/login");
+    expect(content.getByTestId("return-to")).toHaveTextContent("/admin/users");
+  });
+
+  it("does not render administration pages for authenticated USER accounts", () => {
+    const { container } = renderRouter({ entries: ["/admin"], authenticated: true });
+
+    expect(within(container).getByTestId("current-path")).toHaveTextContent("/");
+    expect(within(container).queryByRole("navigation", { name: "Administration" })).not.toBeInTheDocument();
+  });
+
+  it("renders the protected administration dashboard for an ADMIN account", () => {
+    const { container } = renderRouter({ entries: ["/admin"], authenticated: true, role: "ADMIN" });
+    const content = within(container);
+
+    expect(content.getByRole("heading", { level: 1, name: "Welcome to Administration" })).toBeInTheDocument();
+    expect(content.getByRole("navigation", { name: "Administration" })).toBeInTheDocument();
+    expect(content.getByRole("link", { name: "User Management" })).toHaveAttribute("href", "/admin/users");
+    expect(content.getByLabelText("Report moderation coming soon")).toHaveTextContent("Coming soon");
   });
 
   it("renders My Reports for authenticated users", async () => {

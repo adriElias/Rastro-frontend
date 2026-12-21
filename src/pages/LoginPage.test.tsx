@@ -7,7 +7,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { login, LoginApiError } from "@/services/auth/login";
 
 const TEST_TOKEN =
-  "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature";
+  "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImV4cCI6NDEwMjQ0NDgwMH0.signature";
 
 vi.mock("@/services/auth/login", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/auth/login")>();
@@ -30,6 +30,7 @@ function renderLogin(state?: unknown) {
           <Route path="/report/found" element={<p>Found report destination</p>} />
           <Route path="/my-reports" element={<p>My Reports destination</p>} />
           <Route path="/profile" element={<p>Profile destination</p>} />
+          <Route path="/admin" element={<p>Administration destination</p>} />
           <Route path="/" element={<p>Home destination</p>} />
         </Routes>
         <CurrentPath />
@@ -126,6 +127,16 @@ describe("LoginPage return navigation", () => {
 
     expect(await within(container).findByText(destination)).toBeInTheDocument();
     expect(within(container).getByTestId("current-path")).toHaveTextContent(returnTo);
+  });
+
+  it("returns an administrator to the requested administration route after login", async () => {
+    mockedLogin.mockResolvedValue({ accessToken: TEST_TOKEN });
+    const { container } = renderLogin({ returnTo: "/admin" });
+
+    submitValidCredentials(container);
+
+    expect(await within(container).findByText("Administration destination")).toBeInTheDocument();
+    expect(within(container).getByTestId("current-path")).toHaveTextContent("/admin");
   });
 
   it.each([

@@ -14,7 +14,7 @@ import { apiClient } from "@/services/apiClient";
 const TEST_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature";
 
 function AuthStateProbe() {
-  const { hasAccessToken, sessionVersion, setAccessToken, logout } = useAuth();
+  const { hasAccessToken, role, sessionVersion, setAccessToken, logout } = useAuth();
 
   return (
     <div>
@@ -22,6 +22,7 @@ function AuthStateProbe() {
         {hasAccessToken ? "token-present" : "no-token"}
       </span>
       <span data-testid="session-version">{sessionVersion}</span>
+      <span data-testid="auth-role">{role ?? "none"}</span>
       <button type="button" onClick={() => setAccessToken(TEST_TOKEN)}>
         Set test token
       </button>
@@ -108,6 +109,17 @@ describe("AuthProvider", () => {
     expect(within(container).getByTestId("auth-state")).toHaveTextContent(
       "no-token",
     );
+  });
+
+  it("derives administrator role from the stored token and clears it on logout", () => {
+    const adminToken = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImV4cCI6NDEwMjQ0NDgwMH0.signature";
+    localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, adminToken);
+
+    const { container } = renderAuthState();
+    const content = within(container);
+    expect(content.getByTestId("auth-role")).toHaveTextContent("ADMIN");
+    fireEvent.click(content.getByRole("button", { name: "Log out" }));
+    expect(content.getByTestId("auth-role")).toHaveTextContent("none");
   });
 
   it("sets and clears the in-memory token through the public context", () => {

@@ -16,6 +16,9 @@ import { FoundReportEditPage } from "@/pages/FoundReportEditPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { MyReportsPage } from "@/pages/MyReportsPage";
 import { CommunityMapPage } from "@/pages/CommunityMapPage";
+import { RequireAdmin } from "@/router/RequireAdmin";
+import { AdminLayout } from "@/layouts/AdminLayout";
+import { AdminDashboardPage } from "@/pages/AdminDashboardPage";
 
 function PageNotAvailable() {
   return (
@@ -58,6 +61,13 @@ export function AppRouter() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route path="/admin" element={<RequireAdmin />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="*" element={<PageNotAvailable />} />
+        </Route>
       </Route>
     </Routes>
     
