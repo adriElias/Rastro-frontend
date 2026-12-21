@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { CommunityMap } from "@/components/community-map/CommunityMap";
 import type { CommunityMapReport } from "@/components/community-map/geography";
+import { i18n } from "@/i18n";
+import type { CurrentLocationError } from "@/hooks/useCurrentLocation";
 
 const leafletState = vi.hoisted(() => {
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
@@ -45,7 +47,7 @@ const leafletState = vi.hoisted(() => {
     locationValue: {
       location: null as { latitude: number; longitude: number } | null,
       isLoading: false,
-      error: null as string | null,
+       error: null as CurrentLocationError | null,
       requestInitialLocation: vi.fn(),
       requestCurrentLocation: vi.fn(),
       cancelPendingRequest: vi.fn(),
@@ -126,10 +128,11 @@ beforeEach(() => {
   leafletState.map.invalidateSize.mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  await i18n.changeLanguage("en");
 });
 
 describe("CommunityMap", () => {
@@ -320,5 +323,45 @@ describe("CommunityMap", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Fail map tiles" }));
     expect(screen.getByText(/map tiles could not be loaded/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh reports in this area" })).toBeInTheDocument();
+  });
+
+  it("localizes map states and controls in Catalan", async () => {
+    await i18n.changeLanguage("ca");
+    vi.spyOn(await import("@/services/communityMap"), "getCommunityMapReports").mockResolvedValue({
+      reports: [], limitReached: false,
+    });
+    renderMap();
+
+    expect(screen.getByRole("region", { name: "Mapa interactiu d'avisos d'animals" })).toBeInTheDocument();
+    expect(await screen.findByText("Encara no hi ha avisos de mascotes perdudes o trobades en aquesta zona.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actualitza els avisos d'aquesta zona" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Centra el mapa en la teva ubicació actual" })).toBeInTheDocument();
+  });
+
+  it("translates browser location errors without changing map data or controls", async () => {
+    await i18n.changeLanguage("es");
+    leafletState.locationValue.error = "permissionDenied";
+    vi.spyOn(await import("@/services/communityMap"), "getCommunityMapReports").mockResolvedValue({
+      reports: [], limitReached: false,
+    });
+    renderMap();
+
+    expect(await screen.findByText("Se ha denegado el permiso de ubicación. Permite el acceso o elige un lugar en el mapa.")).toBeInTheDocument();
+  });
+
+  it("localizes marker summaries without changing report titles or detail destinations", async () => {
+    await i18n.changeLanguage("es");
+    vi.spyOn(await import("@/services/communityMap"), "getCommunityMapReports").mockResolvedValue({
+      reports: [lostReport], limitReached: false,
+    });
+    renderMap();
+
+    const marker = await screen.findByRole("button", { name: /1 aviso de mascota perdida/i });
+    fireEvent.click(marker);
+    const popup = within(screen.getByRole("dialog"));
+    expect(popup.getByRole("heading", { name: "Missing dog" })).toBeInTheDocument();
+    expect(popup.getByRole("link", { name: "Ver aviso de mascota perdida" })).toHaveAttribute("href", "/pets/lost-1");
+    expect(popup.getByText("Perdida: 1 dic 2026")).toBeInTheDocument();
+    expect(popup.getByText("Perro · 4 años")).toBeInTheDocument();
   });
 });

@@ -6,6 +6,9 @@ import { Link } from "react-router";
 import { Marker, Popup } from "react-leaflet";
 import { ReportPhoto } from "@/components/reports/ReportPhoto";
 import type { CommunityMapReportGroup } from "@/components/community-map/geography";
+import { useTranslation } from "react-i18next";
+import { formatDate, formatNumber } from "@/lib/formatters";
+import { i18n, type SupportedLanguage } from "@/i18n";
 
 type CommunityMapAnimalType = CommunityMapReportGroup["reports"][number]["animalType"];
 const ANIMAL_ICONS = { DOG: Dog, CAT: Cat, BIRD: Bird, OTHER: PawPrint } satisfies Record<CommunityMapAnimalType, typeof PawPrint>;
@@ -29,17 +32,18 @@ function reportIcon(group: CommunityMapReportGroup): DivIcon {
   });
 }
 
-function reportDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
-}
-
 function ReportSummary({ report }: { report: CommunityMapReportGroup["reports"][number] }) {
+  const { t } = useTranslation("map");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   const detailPath = report.type === "LOST" ? `/pets/${encodeURIComponent(report.id)}` : `/found/${encodeURIComponent(report.id)}`;
-  const statusLabel = report.type === "LOST" ? "Lost" : "Found";
-  const dateLabel = report.type === "LOST" ? "Lost" : "Found";
+  const reportKind = report.type === "LOST" ? "lost" : "found";
+  const statusLabel = t(`marker.${reportKind}`);
+  const dateLabel = t(`marker.${reportKind}Date`);
   const age = report.approxAge !== null && report.ageUnit
-    ? `${report.approxAge} ${report.ageUnit.toLowerCase()}`
+    ? t(`marker.age.${report.ageUnit.toLowerCase()}`, {
+      count: report.approxAge,
+      formattedCount: formatNumber(report.approxAge, locale),
+    })
     : null;
 
   return (
@@ -54,12 +58,12 @@ function ReportSummary({ report }: { report: CommunityMapReportGroup["reports"][
         </span>
         <h3 className="mt-1 line-clamp-2 text-sm font-extrabold text-foreground">{report.title}</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          {report.animalType.toLowerCase()}{age ? ` · ${age}` : ""}
+           {t(`marker.animal.${report.animalType}`)}{age ? ` · ${age}` : ""}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{dateLabel}: {reportDate(report.reportDate)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{dateLabel}: {Number.isNaN(new Date(report.reportDate).getTime()) ? t("marker.dateUnavailable") : formatDate(report.reportDate, locale, { dateStyle: "medium" })}</p>
         <Link className="mt-2 inline-flex min-h-9 items-center rounded-full bg-accent px-3 text-xs font-extrabold text-accent-foreground outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
           to={detailPath}>
-          View {statusLabel.toLowerCase()} report
+          {t("marker.viewReport", { type: t(`marker.${reportKind}`) })}
         </Link>
       </div>
     </article>
@@ -67,9 +71,16 @@ function ReportSummary({ report }: { report: CommunityMapReportGroup["reports"][
 }
 
 export function CommunityReportMarker({ group }: { group: CommunityMapReportGroup }) {
+  const { t } = useTranslation("map");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   const icon = useMemo(() => reportIcon(group), [group]);
   const statuses = Array.from(new Set(group.reports.map((report) => report.type === "LOST" ? "lost" : "found")));
-  const accessibleName = `${group.reports.length} ${statuses.join(" and ")} animal report${group.reports.length === 1 ? "" : "s"} at an approximate location`;
+  const types = statuses.map((status) => t(`marker.${status}`)).join(` ${t("marker.and")} `);
+  const accessibleName = t("marker.accessible", {
+    count: group.reports.length,
+    formattedCount: formatNumber(group.reports.length, locale),
+    types,
+  });
 
   return (
     <Marker
@@ -80,10 +91,10 @@ export function CommunityReportMarker({ group }: { group: CommunityMapReportGrou
       keyboard
     >
       <Popup className="rastro-community-map__popup" minWidth={270} maxWidth={340}>
-        <div className="rastro-community-map__popup-list" aria-label={`${group.reports.length} reports at this approximate location`}>
-          {group.reports.length > 1 ? (
-            <p className="mb-2 text-xs font-bold text-muted-foreground">
-              {group.reports.length} reports share this approximate location
+         <div className="rastro-community-map__popup-list" aria-label={t("marker.popupReports", { count: group.reports.length, formattedCount: formatNumber(group.reports.length, locale) })}>
+           {group.reports.length > 1 ? (
+             <p className="mb-2 text-xs font-bold text-muted-foreground">
+               {t("marker.popupReports", { count: group.reports.length, formattedCount: formatNumber(group.reports.length, locale) })}
             </p>
           ) : null}
           {group.reports.map((report) => <ReportSummary key={report.id} report={report} />)}

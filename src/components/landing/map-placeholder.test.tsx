@@ -1,7 +1,8 @@
 import { render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapPlaceholder } from "@/components/landing/map-placeholder";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/community-map/CommunityMap", () => ({
   CommunityMap: ({ compact }: { compact?: boolean }) => (
@@ -10,6 +11,10 @@ vi.mock("@/components/community-map/CommunityMap", () => ({
 }));
 
 describe("MapPlaceholder", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
   it("presents the real community map without illustration or unsupported report states", () => {
     const { container } = render(
       <MemoryRouter>
@@ -30,5 +35,17 @@ describe("MapPlaceholder", () => {
       "/map",
     );
     expect(content.getByRole("link", { name: /Expand map/ })).toHaveAttribute("href", "/map");
+  });
+
+  it("localizes the map preview legend, description, actions and accessible name", async () => {
+    await i18n.changeLanguage("es");
+    const { container } = render(<MemoryRouter><MapPlaceholder /></MemoryRouter>);
+    const content = within(container);
+
+    expect(content.getByText("MAPA COMUNITARIO")).toBeInTheDocument();
+    expect(content.getByRole("heading", { name: "Descubre qué ocurre en tu barrio" })).toBeInTheDocument();
+    expect(content.getByText("Avisos de mascotas perdidas")).toBeInTheDocument();
+    expect(content.getByRole("link", { name: "Abrir el mapa completo" })).toHaveAttribute("href", "/map");
+    expect(content.getByRole("link", { name: "Ampliar mapa" })).toHaveAttribute("href", "/map");
   });
 });

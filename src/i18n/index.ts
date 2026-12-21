@@ -6,15 +6,18 @@ import commonEs from "@/i18n/resources/es/common.json";
 import homeEs from "@/i18n/resources/es/home.json";
 import commonCa from "@/i18n/resources/ca/common.json";
 import homeCa from "@/i18n/resources/ca/home.json";
+import mapEn from "@/i18n/resources/en/map.json";
+import mapEs from "@/i18n/resources/es/map.json";
+import mapCa from "@/i18n/resources/ca/map.json";
 
 export const SUPPORTED_LANGUAGES = ["en", "es", "ca"] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 export const LANGUAGE_STORAGE_KEY = "i18nextLng";
 
 const resources = {
-  en: { common: commonEn, home: homeEn },
-  es: { common: commonEs, home: homeEs },
-  ca: { common: commonCa, home: homeCa },
+  en: { common: commonEn, home: homeEn, map: mapEn },
+  es: { common: commonEs, home: homeEs, map: mapEs },
+  ca: { common: commonCa, home: homeCa, map: mapCa },
 } as const;
 
 const languageStorageDetector = {
@@ -36,7 +39,7 @@ const options = {
   nonExplicitSupportedLngs: true,
   load: "languageOnly" as const,
   defaultNS: "common",
-  ns: ["common", "home"],
+  ns: ["common", "home", "map"],
   resources,
   interpolation: { escapeValue: false },
   detection: {

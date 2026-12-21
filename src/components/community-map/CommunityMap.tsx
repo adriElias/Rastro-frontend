@@ -14,6 +14,7 @@ import { CommunityReportMarker } from "@/components/community-map/CommunityRepor
 import { currentLocationIcon } from "@/components/community-map/communityMapIcons";
 import { getGeoapifyApiKey, getGeoapifyTileUrl, MAP_TILE_ATTRIBUTION } from "@/components/maps/mapConfiguration";
 import "@/components/community-map/CommunityMap.css";
+import { useTranslation } from "react-i18next";
 
 const DEFAULT_VIEW: [number, number] = [41.3874, 2.1686];
 const INITIAL_ZOOM = 13;
@@ -22,7 +23,7 @@ const REQUEST_DEBOUNCE_MS = 300;
 type MapLoadState = {
   reports: CommunityMapReport[];
   isLoading: boolean;
-  error: string | null;
+  error: "request" | null;
   isTooLarge: boolean;
   limitReached: boolean;
 };
@@ -85,7 +86,7 @@ function MapRequestController({
       onLoadState({
         reports: [],
         isLoading: false,
-        error: "Animal reports could not be loaded. Check your connection and try again.",
+        error: "request",
         isTooLarge: false,
         limitReached: false,
       });
@@ -145,6 +146,7 @@ function CommunityMapContents({
   onLoadState: (state: MapLoadState) => void;
 }) {
   const map = useMap();
+  const { t } = useTranslation("map");
   const { location, requestInitialLocation } = useCommunityMapLocation();
 
   useEffect(() => {
@@ -172,8 +174,8 @@ function CommunityMapContents({
         <Marker
           position={[location.latitude, location.longitude]}
           icon={currentLocationIcon}
-          title="Your current location"
-          alt="Your current location"
+          title={t("location.current")}
+          alt={t("location.current")}
           keyboard
           zIndexOffset={1000}
         />
@@ -192,6 +194,7 @@ export function CommunityMap({
   filter?: CommunityMapFilter;
   compact?: boolean;
 }) {
+  const { t } = useTranslation("map");
   const apiKey = getGeoapifyApiKey();
   const location = useCommunityMapLocation();
   const [tileError, setTileError] = useState(false);
@@ -203,13 +206,13 @@ export function CommunityMap({
   if (!apiKey) {
     return (
       <div role="status" className="rastro-community-map__unavailable">
-        The map is unavailable until VITE_GEOAPIFY_API_KEY is configured.
+        {t("errors.unavailable", { keyName: "VITE_GEOAPIFY_API_KEY" })}
       </div>
     );
   }
 
   return (
-    <div className={`rastro-community-map ${compact ? "rastro-community-map--compact" : ""}`} role="region" aria-label="Interactive animal report map">
+    <div className={`rastro-community-map ${compact ? "rastro-community-map--compact" : ""}`} role="region" aria-label={t("region")}>
       <MapContainer
         center={location.location ? [location.location.latitude, location.location.longitude] : DEFAULT_VIEW}
         zoom={INITIAL_ZOOM}
@@ -231,7 +234,7 @@ export function CommunityMap({
       </MapContainer>
 
       <div className="rastro-community-map__controls">
-        <button type="button" className="rastro-community-map__control" aria-label="Recenter map on your current location"
+        <button type="button" className="rastro-community-map__control" aria-label={t("controls.recenter")}
           aria-busy={location.isLoading}
           onClick={() => {
             if (location.location) {
@@ -242,24 +245,24 @@ export function CommunityMap({
           }}>
           {location.isLoading ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-5" aria-hidden="true" />}
         </button>
-        <button type="button" className="rastro-community-map__control" aria-label="Refresh reports in this area"
+        <button type="button" className="rastro-community-map__control" aria-label={t("controls.refresh")}
           onClick={() => setRefreshToken((value) => value + 1)}>
           <RefreshCw className="size-5" aria-hidden="true" />
         </button>
       </div>
 
-      {location.error ? <p className="rastro-community-map__location-error" role="status">{location.error}</p> : null}
-      {loadState.isLoading ? <p className="rastro-community-map__notice" role="status"><LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" />Loading animal reports…</p> : null}
-      {loadState.isTooLarge ? <p className="rastro-community-map__notice" role="status">Zoom in to discover animal reports in this area.</p> : null}
+      {location.error ? <p className="rastro-community-map__location-error" role="status">{t(`location.errors.${location.error}`)}</p> : null}
+      {loadState.isLoading ? <p className="rastro-community-map__notice" role="status"><LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" />{t("states.loading")}</p> : null}
+      {loadState.isTooLarge ? <p className="rastro-community-map__notice" role="status">{t("states.zoom")}</p> : null}
       {!loadState.isLoading && !loadState.isTooLarge && !loadState.error && loadState.reports.length === 0
-        ? <p className="rastro-community-map__notice" role="status">No lost or found reports in this area yet.</p> : null}
-      {loadState.error ? <p className="rastro-community-map__notice rastro-community-map__notice--error" role="alert">{loadState.error}</p> : null}
+        ? <p className="rastro-community-map__notice" role="status">{t("states.empty")}</p> : null}
+      {loadState.error ? <p className="rastro-community-map__notice rastro-community-map__notice--error" role="alert">{t("errors.request")}</p> : null}
       {loadState.limitReached ? (
         <p className="rastro-community-map__notice rastro-community-map__notice--limit" role="status">
-          At least one viewport request reached the 200-report limit, so additional reports may be hidden. Zooming may narrow the area, but reports sharing an approximate location can still exceed the limit.
+          {t("states.limit")}
         </p>
       ) : null}
-      {tileError ? <p className="rastro-community-map__tile-error" role="status">Map tiles could not be loaded. Report data remains available.</p> : null}
+      {tileError ? <p className="rastro-community-map__tile-error" role="status">{t("states.tilesError")}</p> : null}
     </div>
   );
 }

@@ -1,3 +1,74 @@
 {
-  "title": "Find your way home"
+  "title": "Find your way home",
+  "hero": {
+    "activeSearch_one": "{{formattedCount}} pet being searched for right now",
+    "activeSearch_other": "{{formattedCount}} pets being searched for right now",
+    "titleLead": "Helping pets find their",
+    "titleHighlight": "way home",
+    "description": "RASTRO connects neighbours to find lost dogs, cats and birds faster. Post an alert in under a minute, follow sightings on a live map, and reunite with the ones you love.",
+    "imageAlt": "A happy dog and cat sitting together in a sunny park",
+    "searchLabel": "Search by breed, name or neighbourhood",
+    "searchPlaceholder": "Breed, name or neighbourhood…",
+    "searchButton": "Search",
+    "lostAction": "I lost my pet",
+    "foundAction": "I found a pet",
+    "reunited": "pets reunited",
+    "newSighting": "New sighting of {{name}}",
+    "sightingLocation": "{{zone}} · {{time}}"
+  },
+  "stats": {
+    "communityImpact": "Community impact",
+    "reunited": "Pets reunited",
+    "sightings": "Sightings this week",
+    "neighbours": "Neighbours helping"
+  },
+  "recent": {
+    "lostTitle": "Recently lost pets",
+    "lostEyebrow": "Lost animal reports",
+    "lostDescription": "The latest active lost pet reports from the Rastro community.",
+    "foundTitle": "Recently found animals",
+    "foundEyebrow": "Found animal reports",
+    "foundDescription": "The latest active found animal reports from the Rastro community.",
+    "seeAll": "See all",
+    "loading": "Loading recent reports…",
+    "error": "Recent reports could not be loaded.",
+    "empty": "There are no active reports yet."
+  },
+  "mapPreview": {
+    "eyebrow": "COMMUNITY MAP",
+    "title": "See what's happening on your street",
+    "description": "Discover lost and found animals near your current location.",
+    "lost": "Lost reports",
+    "found": "Found reports",
+    "open": "Open full map",
+    "expand": "Expand map"
+  },
+  "howItWorks": {
+    "eyebrow": "How it works",
+    "title": "Four simple steps, one big community",
+    "postTitle": "Post an alert",
+    "postText": "Add a photo, the last place you saw them and a few details. It takes less than a minute.",
+    "notifyTitle": "Neighbours get notified",
+    "notifyText": "Everyone within your search radius receives an instant alert and can share it.",
+    "sightingTitle": "Follow sightings",
+    "sightingText": "Track every sighting on the map and chat safely with people who have seen your pet.",
+    "reuniteTitle": "Reunite",
+    "reuniteText": "Bring them home, mark the case as resolved and inspire your community."
+  },
+  "stories": {
+    "eyebrow": "Happy endings",
+    "title": "They made it home",
+    "homeIn_one": "Home in {{count}} day",
+    "homeIn_other": "Home in {{count}} days",
+    "withPet": "with {{name}}",
+    "canela-tetuan": "I had lost all hope after two days. A petrol station attendant recognised Canela from an alert on RASTRO. I cried for an hour.",
+    "pelusa-usera": "Pelusa was hiding two streets away the whole time. A neighbour I had never met saw her on the map and sent me a photo.",
+    "bruno-moncloa": "Six neighbours reported sightings in one afternoon. We followed the dots on the map and Bruno was waiting near the temple."
+  },
+  "finalCta": {
+    "title": "Be the neighbour someone is hoping for",
+    "description": "Join thousands of people in Madrid who keep an eye out for lost pets. It’s free, and it works.",
+    "join": "Join RASTRO for free",
+    "explore": "Explore the map"
+  }
 }

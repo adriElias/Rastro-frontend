@@ -1,0 +1,71 @@
+{
+  "title": "Mapa comunitario",
+  "filter": {
+    "label": "Filtrar avisos por tipo",
+    "all": "Todos",
+    "lost": "Perdidos",
+    "found": "Encontrados"
+  },
+  "region": "Mapa interactivo de avisos de animales",
+  "controls": {
+    "recenter": "Centrar el mapa en tu ubicación actual",
+    "refresh": "Actualizar avisos de esta zona"
+  },
+  "legend": {
+    "lost": "Avisos de mascotas perdidas",
+    "found": "Avisos de mascotas encontradas"
+  },
+  "states": {
+    "loading": "Cargando avisos de animales…",
+    "empty": "Todavía no hay avisos de animales perdidos o encontrados en esta zona.",
+    "zoom": "Acércate en el mapa para descubrir avisos de animales de esta zona.",
+    "limit": "Al menos una consulta del mapa ha alcanzado el límite de 200 avisos, así que puede que falten algunos. Acercar el mapa ayuda a reducir la zona, aunque podría haber más de 200 avisos en un mismo lugar aproximado.",
+    "tilesError": "No se pudieron cargar los mosaicos del mapa. Los datos de los avisos siguen disponibles."
+  },
+  "errors": {
+    "request": "No se pudieron cargar los avisos de animales. Revisa tu conexión e inténtalo de nuevo.",
+    "unavailable": "El mapa no está disponible hasta que se configure {{keyName}}."
+  },
+  "marker": {
+    "accessible_one": "{{count}} aviso de mascota {{types}} en una ubicación aproximada",
+    "accessible_other": "{{count}} avisos de mascotas {{types}} en una ubicación aproximada",
+    "accessible_many": "{{count}} avisos de mascotas {{types}} en una ubicación aproximada",
+    "popupReports_one": "{{count}} aviso en esta ubicación aproximada",
+    "popupReports_other": "{{count}} avisos comparten esta ubicación aproximada",
+    "popupReports_many": "{{count}} avisos comparten esta ubicación aproximada",
+    "lost": "perdida",
+    "found": "encontrada",
+    "and": "y",
+    "dateUnavailable": "Fecha no disponible",
+    "lostDate": "Perdida",
+    "foundDate": "Encontrada",
+    "viewReport": "Ver aviso de mascota {{type}}",
+    "animal": {
+      "DOG": "Perro",
+      "CAT": "Gato",
+      "BIRD": "Ave",
+      "OTHER": "Otro animal"
+    },
+    "age": {
+      "years_one": "{{formattedCount}} año",
+      "years_other": "{{formattedCount}} años",
+      "years_many": "{{formattedCount}} años",
+      "months_one": "{{formattedCount}} mes",
+      "months_other": "{{formattedCount}} meses",
+      "months_many": "{{formattedCount}} meses"
+    }
+  },
+  "location": {
+    "current": "Tu ubicación actual",
+    "useCurrent": "Usar mi ubicación actual",
+    "loading": "Obteniendo tu ubicación…",
+    "errors": {
+      "secureContext": "Para acceder a la ubicación se necesita un contexto seguro (HTTPS o localhost). También puedes elegir un lugar en el mapa.",
+      "unsupported": "Este navegador no permite acceder a la ubicación. También puedes elegir un lugar en el mapa.",
+      "invalidCoordinates": "El navegador ha devuelto unas coordenadas no válidas. Elige un lugar en el mapa.",
+      "permissionDenied": "Se ha denegado el permiso de ubicación. Permite el acceso o elige un lugar en el mapa.",
+      "timeout": "La solicitud de ubicación ha tardado demasiado. Inténtalo de nuevo o elige un lugar en el mapa.",
+      "unavailable": "Tu ubicación no está disponible ahora mismo. Inténtalo de nuevo o elige un lugar en el mapa."
+    }
+  }
+}

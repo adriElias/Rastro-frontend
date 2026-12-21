@@ -3,9 +3,14 @@ import { HeartHandshake, MapPin, Search, Sparkles } from "lucide-react";
 import { Link } from "react-router";
 import { action } from "@/lib/ui";
 import { communityStats } from "@/lib/data";
+import { useTranslation } from "react-i18next";
+import { formatNumber, formatRelativeTime } from "@/lib/formatters";
+import { i18n, type SupportedLanguage } from "@/i18n";
 
 export function Hero() {
   const navigate = useNavigate();
+  const { t } = useTranslation("home");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,13 +38,16 @@ export function Hero() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" />
               <span className="relative inline-flex size-2.5 rounded-full bg-success" />
             </span>
-            {communityStats.activeReports} pets being searched for right now
+            {t("hero.activeSearch", {
+              count: communityStats.activeReports,
+              formattedCount: formatNumber(communityStats.activeReports, locale),
+            })}
           </span>
 
           <h1 className="animate-in text-5xl font-extrabold leading-[1.02] fade-in slide-in-from-bottom-4 duration-700 sm:text-6xl lg:text-7xl">
-            Helping pets find their{" "}
+            {t("hero.titleLead")}{" "}
             <span className="relative inline-block text-primary">
-              way home
+              {t("hero.titleHighlight")}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 300 20"
@@ -59,8 +67,7 @@ export function Hero() {
           </h1>
 
           <p className="max-w-xl animate-in text-lg leading-relaxed text-muted-foreground fade-in slide-in-from-bottom-4 duration-700 [animation-delay:120ms] [animation-fill-mode:both]">
-            RASTRO connects neighbours to find lost dogs, cats and birds faster. Post an alert in under a minute,
-            follow sightings on a live map, and reunite with the ones you love.
+            {t("hero.description")}
           </p>
 
           <form
@@ -71,7 +78,7 @@ export function Hero() {
             className="flex w-full max-w-xl animate-in items-center gap-2 rounded-full border border-border bg-card p-2 shadow-[var(--shadow-soft)] fade-in slide-in-from-bottom-4 duration-700 [animation-delay:200ms] [animation-fill-mode:both] focus-within:ring-4 focus-within:ring-ring/20"
           >
             <label htmlFor="hero-search" className="sr-only">
-              Search by breed, name or neighbourhood
+              {t("hero.searchLabel")}
             </label>
             <Search
               className="ml-3 size-5 shrink-0 text-muted-foreground"
@@ -80,23 +87,23 @@ export function Hero() {
             <input
               id="hero-search"
               name="q"
-              placeholder="Breed, name or neighbourhood…"
+              placeholder={t("hero.searchPlaceholder")}
               className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
             />
             <button type="submit" className={action({ size: "md" })}>
-              Search
+              {t("hero.searchButton")}
             </button>
           </form>
 
           <div className="flex w-full animate-in flex-col gap-3 fade-in slide-in-from-bottom-4 duration-700 [animation-delay:280ms] [animation-fill-mode:both] sm:w-auto sm:flex-row">
             <Link to="/report/lost" className={action({ size: "lg" })}>
-              <Search aria-hidden="true" />I lost my pet
+              <Search aria-hidden="true" />{t("hero.lostAction")}
             </Link>
             <Link
               to="/report/found"
               className={action({ variant: "info", size: "lg" })}
             >
-              <Sparkles aria-hidden="true" />I found a pet
+              <Sparkles aria-hidden="true" />{t("hero.foundAction")}
             </Link>
           </div>
         </div>
@@ -105,7 +112,7 @@ export function Hero() {
           <div className="relative aspect-square overflow-hidden rounded-[2.5rem] bg-secondary/30 shadow-[var(--shadow-lift)]">
             <img
               src="/images/hero.png"
-              alt="A happy dog and cat sitting together in a sunny park"
+              alt={t("hero.imageAlt")}
               loading="eager"
               fetchPriority="high"
               sizes="(min-width: 1024px) 45vw, 90vw"
@@ -122,7 +129,7 @@ export function Hero() {
                 {communityStats.reunited.toLocaleString("en-US")}
               </p>
               <p className="text-xs font-semibold text-muted-foreground">
-                pets reunited
+                 {t("hero.reunited")}
               </p>
             </div>
           </div>
@@ -138,10 +145,10 @@ export function Hero() {
               />
             </div>
             <div>
-              <p className="text-sm font-bold">New sighting of Luna</p>
-              <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                <MapPin className="size-3 text-primary" aria-hidden="true" />
-                Retiro · 6 min ago
+               <p className="text-sm font-bold">{t("hero.newSighting", { name: "Luna" })}</p>
+               <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                 <MapPin className="size-3 text-primary" aria-hidden="true" />
+                 {t("hero.sightingLocation", { zone: "Retiro", time: formatRelativeTime(-6, "minute", locale) })}
               </p>
             </div>
           </div>

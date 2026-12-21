@@ -1,0 +1,67 @@
+{
+  "title": "Community map",
+  "filter": {
+    "label": "Filter reports by type",
+    "all": "All",
+    "lost": "Lost",
+    "found": "Found"
+  },
+  "region": "Interactive animal report map",
+  "controls": {
+    "recenter": "Recenter map on your current location",
+    "refresh": "Refresh reports in this area"
+  },
+  "legend": {
+    "lost": "Lost reports",
+    "found": "Found reports"
+  },
+  "states": {
+    "loading": "Loading animal reports…",
+    "empty": "No lost or found reports in this area yet.",
+    "zoom": "Zoom in to discover animal reports in this area.",
+    "limit": "At least one viewport request reached the 200-report limit, so additional reports may be hidden. Zooming may narrow the area, but reports sharing an approximate location can still exceed the limit.",
+    "tilesError": "Map tiles could not be loaded. Report data remains available."
+  },
+  "errors": {
+    "request": "Animal reports could not be loaded. Check your connection and try again.",
+    "unavailable": "The map is unavailable until {{keyName}} is configured."
+  },
+  "marker": {
+    "accessible_one": "{{count}} {{types}} animal report at an approximate location",
+    "accessible_other": "{{count}} {{types}} animal reports at an approximate location",
+    "popupReports_one": "{{count}} report at this approximate location",
+    "popupReports_other": "{{count}} reports share this approximate location",
+    "lost": "lost",
+    "found": "found",
+    "and": "and",
+    "dateUnavailable": "Date unavailable",
+    "lostDate": "Lost",
+    "foundDate": "Found",
+    "viewReport": "View {{type}} report",
+    "animal": {
+      "DOG": "Dog",
+      "CAT": "Cat",
+      "BIRD": "Bird",
+      "OTHER": "Other animal"
+    },
+    "age": {
+      "years_one": "{{formattedCount}} year",
+      "years_other": "{{formattedCount}} years",
+      "months_one": "{{formattedCount}} month",
+      "months_other": "{{formattedCount}} months"
+    }
+  },
+  "location": {
+    "current": "Your current location",
+    "useCurrent": "Use my current location",
+    "loading": "Getting your location…",
+    "errors": {
+      "secureContext": "Location access requires a secure browser context (HTTPS or localhost). Select a place on the map instead.",
+      "unsupported": "This browser does not support location access. Select a place on the map instead.",
+      "invalidCoordinates": "Your browser returned invalid coordinates. Select a place on the map instead.",
+      "permissionDenied": "Location permission was denied. Allow location access or select a place on the map.",
+      "timeout": "The location request timed out. Try again or select a place on the map.",
+      "unavailable": "Your location is unavailable right now. Try again or select a place on the map."
+    }
+  }
+}

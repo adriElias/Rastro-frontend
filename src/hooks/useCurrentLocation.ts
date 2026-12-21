@@ -3,20 +3,28 @@ import { normalizeCoordinates, type Coordinates } from "@/components/reports/loc
 
 export type CurrentLocationState = {
   isLoading: boolean;
-  error: string | null;
+  error: CurrentLocationError | null;
   requestCurrentLocation: () => void;
   cancelPendingRequest: () => void;
 };
 
-function errorMessage(code: number): string {
-  if (code === 1) return "Location permission was denied. Allow location access or select a place on the map.";
-  if (code === 3) return "The location request timed out. Try again or select a place on the map.";
-  return "Your location is unavailable right now. Try again or select a place on the map.";
+export type CurrentLocationError =
+  | "secureContext"
+  | "unsupported"
+  | "invalidCoordinates"
+  | "permissionDenied"
+  | "timeout"
+  | "unavailable";
+
+function errorCode(code: number): CurrentLocationError {
+  if (code === 1) return "permissionDenied";
+  if (code === 3) return "timeout";
+  return "unavailable";
 }
 
 export function useCurrentLocation(onLocation: (coordinates: Coordinates) => void): CurrentLocationState {
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CurrentLocationError | null>(null);
   const mountedRef = useRef(false);
   const nextRequestIdRef = useRef(0);
   const activeRequestIdRef = useRef<number | null>(null);
@@ -42,12 +50,12 @@ export function useCurrentLocation(onLocation: (coordinates: Coordinates) => voi
     setError(null);
 
     if (typeof window === "undefined" || window.isSecureContext === false) {
-      setError("Location access requires a secure browser context (HTTPS or localhost). Select a place on the map instead.");
+      setError("secureContext");
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation
         || typeof navigator.geolocation.getCurrentPosition !== "function") {
-      setError("This browser does not support location access. Select a place on the map instead.");
+      setError("unsupported");
       return;
     }
 
@@ -61,7 +69,7 @@ export function useCurrentLocation(onLocation: (coordinates: Coordinates) => voi
         setIsLoading(false);
         const coordinates = normalizeCoordinates(position.coords.latitude, position.coords.longitude);
         if (!coordinates) {
-          setError("Your browser returned invalid coordinates. Select a place on the map instead.");
+          setError("invalidCoordinates");
           return;
         }
         onLocation(coordinates);
@@ -70,7 +78,7 @@ export function useCurrentLocation(onLocation: (coordinates: Coordinates) => voi
         if (!mountedRef.current || activeRequestIdRef.current !== requestId) return;
         activeRequestIdRef.current = null;
         setIsLoading(false);
-        setError(errorMessage(positionError.code));
+        setError(errorCode(positionError.code));
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 },
     );

@@ -73,17 +73,17 @@ describe("useCurrentLocation", () => {
   });
 
   it.each([
-    [1, /permission was denied/i],
-    [2, /location is unavailable/i],
-    [3, /timed out/i],
-  ])("shows a recoverable message for native geolocation error %s", (code, message) => {
+    [1, "permissionDenied"],
+    [2, "unavailable"],
+    [3, "timeout"],
+  ])("returns a recoverable error code for native geolocation error %s", (code, errorCode) => {
     const geo = mockGeolocation();
     const onLocation = vi.fn();
     render(<LocationProbe onLocation={onLocation} />);
     fireEvent.click(screen.getByRole("button", { name: "Request location" }));
     act(() => geo.errorCallbacks[0]?.({ code, message: "native failure" } as GeolocationPositionError));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("alert")).toHaveTextContent(errorCode);
     expect(screen.getByTestId("loading")).toHaveTextContent("false");
     expect(onLocation).not.toHaveBeenCalled();
   });
@@ -94,13 +94,13 @@ describe("useCurrentLocation", () => {
     render(<LocationProbe onLocation={onLocation} />);
     Object.defineProperty(window, "isSecureContext", { configurable: true, value: false });
     fireEvent.click(screen.getByRole("button", { name: "Request location" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/secure browser context/i);
+    expect(screen.getByRole("alert")).toHaveTextContent("secureContext");
     expect(geo.getCurrentPosition).not.toHaveBeenCalled();
 
     Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
     fireEvent.click(screen.getByRole("button", { name: "Request location" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/does not support location access/i);
+    expect(screen.getByRole("alert")).toHaveTextContent("unsupported");
     expect(geo.getCurrentPosition).not.toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe("useCurrentLocation", () => {
       coords: { latitude: 91, longitude: 1 } as GeolocationCoordinates,
       timestamp: Date.now(),
     } as GeolocationPosition));
-    expect(screen.getByRole("alert")).toHaveTextContent(/invalid coordinates/i);
+    expect(screen.getByRole("alert")).toHaveTextContent("invalidCoordinates");
     expect(onLocation).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Request location" }));

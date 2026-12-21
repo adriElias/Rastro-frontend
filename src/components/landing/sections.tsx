@@ -19,6 +19,8 @@ import { action, card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { listLostReports, type LostReport } from "@/services/lostReports";
 import { listFoundReports, type FoundReport } from "@/services/foundReports";
+import { useTranslation } from "react-i18next";
+import { i18n, type SupportedLanguage } from "@/i18n";
 
 function SectionHeading({
   eyebrow,
@@ -50,30 +52,34 @@ function SectionHeading({
 }
 
 export function StatsBand() {
+  const { t } = useTranslation("home");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   const stats = [
-    { label: "Pets reunited", value: communityStats.reunited, tone: "text-success" },
+    { key: "reunited", label: t("stats.reunited"), value: communityStats.reunited, tone: "text-success" },
     {
-      label: "Sightings this week",
+      key: "sightings",
+      label: t("stats.sightings"),
       value: communityStats.sightingsThisWeek,
       tone: "text-info",
     },
-    { label: "Neighbours helping", value: communityStats.members, tone: "text-foreground" },
+    { key: "neighbours", label: t("stats.neighbours"), value: communityStats.members, tone: "text-foreground" },
   ];
 
   return (
     <section
-      aria-label="Community impact"
+      aria-label={t("stats.communityImpact")}
       className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
     >
       <div className={cn(card, "grid grid-cols-2 divide-border p-2 md:grid-cols-4 md:divide-x")}>
         {stats.map((stat, index) => (
           <Reveal
-            key={stat.label}
+            key={stat.key}
             delay={index * 80}
             className="flex flex-col items-center gap-1 px-4 py-6 text-center"
           >
             <AnimatedCounter
               value={stat.value}
+              locale={locale}
               className={cn(
                 "font-heading text-3xl font-extrabold sm:text-4xl",
                 stat.tone,
@@ -90,14 +96,16 @@ export function StatsBand() {
 }
 
 export function RecentlyLost() {
-  return <RecentlyPublishedReports title="Recently lost pets" eyebrow="Lost animal reports"
-    description="The latest active lost pet reports from the Rastro community." href="/lost"
+  const { t } = useTranslation("home");
+  return <RecentlyPublishedReports title={t("recent.lostTitle")} eyebrow={t("recent.lostEyebrow")}
+    description={t("recent.lostDescription")} href="/lost"
     load={listLostReports} />;
 }
 
 export function RecentlyFound() {
-  return <RecentlyPublishedReports title="Recently found animals" eyebrow="Found animal reports"
-    description="The latest active found animal reports from the Rastro community." href="/found"
+  const { t } = useTranslation("home");
+  return <RecentlyPublishedReports title={t("recent.foundTitle")} eyebrow={t("recent.foundEyebrow")}
+    description={t("recent.foundDescription")} href="/found"
     load={listFoundReports} />;
 }
 
@@ -110,6 +118,7 @@ function RecentlyPublishedReports({
   href: string;
   load: (page: number, size: number, signal?: AbortSignal) => Promise<{ content: Array<LostReport | FoundReport> }>;
 }) {
+  const { t } = useTranslation("home");
   const [recent, setRecent] = useState<Array<LostReport | FoundReport>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -135,15 +144,15 @@ function RecentlyPublishedReports({
         description={description}
         action={
           <Link to={href} className={action({ variant: "outline" })}>
-            See all
+            {t("recent.seeAll")}
             <ArrowRight aria-hidden="true" />
           </Link>
         }
       />
-      {loading ? <p className="mt-8 text-muted-foreground" role="status">Loading recent reports…</p> : null}
-      {error ? <p className="mt-8 text-destructive" role="alert">Recent reports could not be loaded.</p> : null}
+      {loading ? <p className="mt-8 text-muted-foreground" role="status">{t("recent.loading")}</p> : null}
+      {error ? <p className="mt-8 text-destructive" role="alert">{t("recent.error")}</p> : null}
       {!loading && !error && recent.length === 0 ? (
-        <p className="mt-8 text-muted-foreground">There are no active reports yet.</p>
+        <p className="mt-8 text-muted-foreground">{t("recent.empty")}</p>
       ) : null}
       {!loading && !error && recent.length > 0 ? (
         <div className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-6 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -160,47 +169,44 @@ function RecentlyPublishedReports({
 
 const steps = [
   {
+    key: "post",
     Icon: Camera,
-    title: "Post an alert",
-    text: "Add a photo, the last place you saw them and a few details. It takes less than a minute.",
     tone: "bg-primary/15 text-primary",
   },
   {
+    key: "notify",
     Icon: Bell,
-    title: "Neighbours get notified",
-    text: "Everyone within your search radius receives an instant alert and can share it.",
     tone: "bg-secondary/40 text-secondary-foreground",
   },
   {
+    key: "sighting",
     Icon: MapPinned,
-    title: "Follow sightings",
-    text: "Track every sighting on the map and chat safely with people who have seen your pet.",
     tone: "bg-info/15 text-info",
   },
   {
+    key: "reunite",
     Icon: HeartHandshake,
-    title: "Reunite",
-    text: "Bring them home, mark the case as resolved and inspire your community.",
     tone: "bg-success/15 text-success",
   },
 ];
 
 export function HowItWorks() {
+  const { t } = useTranslation("home");
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <div className="text-center">
         <p className="text-sm font-extrabold uppercase tracking-widest text-primary">
-          How it works
+          {t("howItWorks.eyebrow")}
         </p>
         <h2 className="mx-auto mt-2 max-w-2xl text-3xl font-extrabold sm:text-4xl">
-          Four simple steps, one big community
+          {t("howItWorks.title")}
         </h2>
       </div>
       <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step, index) => (
           <Reveal
             as="li"
-            key={step.title}
+            key={step.key}
             delay={index * 100}
             className={cn(
               card,
@@ -218,8 +224,8 @@ export function HowItWorks() {
             >
               <step.Icon className="size-7" aria-hidden="true" />
             </span>
-            <h3 className="mt-5 text-xl font-bold">{step.title}</h3>
-            <p className="mt-2 leading-relaxed text-muted-foreground">{step.text}</p>
+            <h3 className="mt-5 text-xl font-bold">{t(`howItWorks.${step.key}Title`)}</h3>
+            <p className="mt-2 leading-relaxed text-muted-foreground">{t(`howItWorks.${step.key}Text`)}</p>
           </Reveal>
         ))}
       </ol>
@@ -228,9 +234,11 @@ export function HowItWorks() {
 }
 
 export function SuccessStories() {
+  const { t } = useTranslation("home");
+
   return (
     <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-      <SectionHeading eyebrow="Happy endings" title="They made it home" />
+      <SectionHeading eyebrow={t("stories.eyebrow")} title={t("stories.title")} />
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {successStories.map((story, index) => {
           const pet = getPet(story.petId);
@@ -251,16 +259,16 @@ export function SuccessStories() {
                   className="absolute inset-0 h-full w-full object-cover"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-success px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white">
-                  Home in {story.days} {story.days === 1 ? "day" : "days"}
+                  {t("stories.homeIn", { count: story.days })}
                 </span>
               </div>
               <div className="flex flex-1 flex-col gap-4 p-6">
                 <Quote className="size-7 text-secondary" aria-hidden="true" />
-                <blockquote className="flex-1 leading-relaxed">{story.quote}</blockquote>
+                <blockquote className="flex-1 leading-relaxed">{t(`stories.${story.petId}`)}</blockquote>
                 <p className="text-sm font-bold">
                   {story.author}{" "}
                   <span className="font-semibold text-muted-foreground">
-                    · with {pet.name}
+                    · {t("stories.withPet", { name: pet.name })}
                   </span>
                 </p>
               </div>
@@ -273,6 +281,8 @@ export function SuccessStories() {
 }
 
 export function FinalCta() {
+  const { t } = useTranslation("home");
+
   return (
     <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
       <Reveal className="relative overflow-hidden rounded-[2.5rem] bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12">
@@ -286,17 +296,17 @@ export function FinalCta() {
         />
         <div className="relative mx-auto max-w-2xl">
           <h2 className="text-3xl font-extrabold sm:text-5xl">
-            Be the neighbour someone is hoping for
+            {t("finalCta.title")}
           </h2>
           <p className="mt-4 text-lg opacity-90">
-            Join thousands of people in Madrid who keep an eye out for lost pets. It’s free, and it works.
+            {t("finalCta.description")}
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               to="/register"
               className={cn(action({ size: "lg", variant: "secondary" }))}
             >
-              Join RASTRO for free
+              {t("finalCta.join")}
             </Link>
             <Link
               to="/map"
@@ -305,7 +315,7 @@ export function FinalCta() {
                 "text-primary-foreground hover:bg-white/15",
               )}
             >
-              Explore the map
+              {t("finalCta.explore")}
               <ArrowRight aria-hidden="true" />
             </Link>
           </div>

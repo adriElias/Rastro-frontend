@@ -1,3 +1,76 @@
 {
-  "title": "Encuentra el camino a casa"
+  "title": "Encuentra el camino a casa",
+  "hero": {
+    "activeSearch_one": "Ahora se busca a {{formattedCount}} mascota",
+    "activeSearch_other": "Ahora se buscan {{formattedCount}} mascotas",
+    "activeSearch_many": "Ahora se buscan {{formattedCount}} mascotas",
+    "titleLead": "Ayudamos a las mascotas a",
+    "titleHighlight": "volver a casa",
+    "description": "RASTRO conecta a los vecinos para encontrar antes a perros, gatos y aves perdidos. Publica un aviso en menos de un minuto, sigue los avistamientos en el mapa y vuelve a reunirte con quien más quieres.",
+    "imageAlt": "Un perro y un gato felices sentados juntos en un parque soleado",
+    "searchLabel": "Busca por raza, nombre o barrio",
+    "searchPlaceholder": "Raza, nombre o barrio…",
+    "searchButton": "Buscar",
+    "lostAction": "He perdido a mi mascota",
+    "foundAction": "He encontrado una mascota",
+    "reunited": "mascotas reunidas con sus familias",
+    "newSighting": "Nuevo avistamiento de {{name}}",
+    "sightingLocation": "{{zone}} · {{time}}"
+  },
+  "stats": {
+    "communityImpact": "Impacto comunitario",
+    "reunited": "Mascotas reunidas",
+    "sightings": "Avistamientos esta semana",
+    "neighbours": "Vecinos que ayudan"
+  },
+  "recent": {
+    "lostTitle": "Mascotas perdidas recientes",
+    "lostEyebrow": "Avisos de mascotas perdidas",
+    "lostDescription": "Los últimos avisos activos de mascotas perdidas de la comunidad RASTRO.",
+    "foundTitle": "Mascotas encontradas recientemente",
+    "foundEyebrow": "Avisos de mascotas encontradas",
+    "foundDescription": "Los últimos avisos activos de mascotas encontradas de la comunidad RASTRO.",
+    "seeAll": "Ver todos",
+    "loading": "Cargando avisos recientes…",
+    "error": "No se pudieron cargar los avisos recientes.",
+    "empty": "Todavía no hay avisos activos."
+  },
+  "mapPreview": {
+    "eyebrow": "MAPA COMUNITARIO",
+    "title": "Descubre qué ocurre en tu barrio",
+    "description": "Encuentra animales perdidos y encontrados cerca de tu ubicación.",
+    "lost": "Avisos de mascotas perdidas",
+    "found": "Avisos de mascotas encontradas",
+    "open": "Abrir el mapa completo",
+    "expand": "Ampliar mapa"
+  },
+  "howItWorks": {
+    "eyebrow": "Cómo funciona",
+    "title": "Cuatro pasos sencillos, una gran comunidad",
+    "postTitle": "Publica un aviso",
+    "postText": "Añade una foto, el último lugar donde la viste y algunos detalles. Tardarás menos de un minuto.",
+    "notifyTitle": "Avisamos a los vecinos",
+    "notifyText": "Las personas dentro del radio de búsqueda reciben un aviso al instante y pueden compartirlo.",
+    "sightingTitle": "Sigue los avistamientos",
+    "sightingText": "Consulta cada avistamiento en el mapa y habla de forma segura con quien haya visto a tu mascota.",
+    "reuniteTitle": "Vuelve a reunirte",
+    "reuniteText": "Llévala a casa, marca el caso como resuelto e inspira a tu comunidad."
+  },
+  "stories": {
+    "eyebrow": "Finales felices",
+    "title": "Volvieron a casa",
+    "homeIn_one": "En casa en {{count}} día",
+    "homeIn_other": "En casa en {{count}} días",
+    "homeIn_many": "En casa en {{count}} días",
+    "withPet": "con {{name}}",
+    "canela-tetuan": "Había perdido toda esperanza después de dos días. Un empleado de una gasolinera reconoció a Canela por un aviso de RASTRO. Lloré durante una hora.",
+    "pelusa-usera": "Pelusa llevaba todo el tiempo escondida a dos calles. Una vecina a quien no conocía la vio en el mapa y me envió una foto.",
+    "bruno-moncloa": "Seis vecinos avisaron de avistamientos en una tarde. Seguimos los puntos del mapa y Bruno nos esperaba cerca del templo."
+  },
+  "finalCta": {
+    "title": "Sé el vecino que alguien espera encontrar",
+    "description": "Únete a miles de personas en Madrid que están pendientes de las mascotas perdidas. Es gratis y funciona.",
+    "join": "Únete a RASTRO gratis",
+    "explore": "Explora el mapa"
+  }
 }

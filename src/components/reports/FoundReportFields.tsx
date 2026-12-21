@@ -6,6 +6,7 @@ import { SearchRadiusSelector } from "@/components/reports/SearchRadiusSelector"
 import type { FoundReportFormField } from "@/components/reports/foundReportValidation";
 import type { AgeUnit, AnimalType } from "@/components/reports/lostReportValidation";
 import type { Coordinates } from "@/components/reports/locationValidation";
+import type { CurrentLocationError } from "@/hooks/useCurrentLocation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { card } from "@/lib/ui";
@@ -45,7 +46,7 @@ type FoundReportFieldsProps = {
   errorFor: (field: FoundReportFormField) => string | undefined;
   markValidated: (...fields: FoundReportFormField[]) => void;
   onLocationSelected: (value: Coordinates) => void;
-  currentLocation?: { isLoading: boolean; error: string | null; onRequest: () => void };
+  currentLocation?: { isLoading: boolean; error: CurrentLocationError | null; onRequest: () => void };
   dateHelpText?: string;
 };
 
