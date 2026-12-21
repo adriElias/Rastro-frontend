@@ -1,6 +1,10 @@
 import { render, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { StatusBadge } from "@/components/pets/status-badge";
+import { i18n } from "@/i18n";
+import { afterEach } from "vitest";
+
+afterEach(async () => { await i18n.changeLanguage("en"); });
 
 describe("StatusBadge", () => {
   it.each([
@@ -24,5 +28,13 @@ describe("StatusBadge", () => {
     expect(container.querySelector(".animate-ping")).toHaveClass(
       "motion-reduce:animate-none",
     );
+  });
+
+  it("translates domain statuses without changing their values", async () => {
+    await i18n.changeLanguage("ca");
+    const { container } = render(<StatusBadge status="found" />);
+
+    expect(within(container).getByText("Trobada")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("bg-info");
   });
 });

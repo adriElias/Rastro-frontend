@@ -1,0 +1,53 @@
+{
+  "status": {
+    "lost": "Perdida",
+    "found": "Encontrada",
+    "reunited": "Reunida"
+  },
+  "animals": {
+    "DOG": "Perro",
+    "CAT": "Gato",
+    "BIRD": "Ave",
+    "OTHER": "Otro animal"
+  },
+  "card": {
+    "unknownName": "Nombre desconocido",
+    "reportImageAlt": "Aviso de mascota {{type}}: {{title}}",
+    "inCare": "La persona que avisó la tiene a su cuidado",
+    "sighted": "Avistada",
+    "safe": "A salvo",
+    "searchRadius": "Radio de búsqueda · {{radius}} km",
+    "lostDate": "Perdida {{date}}",
+    "foundDate": "Encontrada {{date}}",
+    "dateUnavailable": "Fecha no disponible",
+    "illustration": "Ilustración",
+    "illustrationAlt": "Ilustración de {{animal}}; imagen predeterminada, no es una fotografía del aviso"
+  },
+  "listing": {
+    "lostEyebrow": "Avisos de mascotas perdidas",
+    "lostTitle": "Mascotas perdidas",
+    "lostDescription": "Consulta los avisos activos de personas que buscan ayuda para encontrar a su mascota.",
+    "foundEyebrow": "Avisos de mascotas encontradas",
+    "foundTitle": "Animales encontrados recientemente",
+    "foundDescription": "Consulta los avisos activos de animales encontrados por la comunidad RASTRO.",
+    "reports_one": "{{formattedCount}} aviso",
+    "reports_other": "{{formattedCount}} avisos",
+    "reports_many": "{{formattedCount}} avisos",
+    "lostLoading": "Cargando avisos de mascotas perdidas…",
+    "foundLoading": "Cargando avisos de animales encontrados…",
+    "lostError": "No se pudieron cargar los avisos de mascotas perdidas.",
+    "foundError": "No se pudieron cargar los avisos de animales encontrados.",
+    "lostEmpty": "No hay avisos activos de mascotas perdidas en esta página.",
+    "foundEmpty": "No hay avisos activos de animales encontrados en esta página.",
+    "lostPages": "Páginas de avisos de mascotas perdidas",
+    "foundPages": "Páginas de avisos de animales encontrados",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "deleted": "El aviso se ha eliminado correctamente.",
+    "deletionUncertain": "No se pudo confirmar la eliminación. Revisa este listado para comprobar si el aviso sigue disponible."
+  },
+  "photo": {
+    "illustration": "Ilustración",
+    "alt": "Ilustración de {{animal}}; imagen predeterminada, no es una fotografía del aviso"
+  }
+}

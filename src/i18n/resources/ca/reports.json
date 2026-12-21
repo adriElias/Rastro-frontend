@@ -1,0 +1,53 @@
+{
+  "status": {
+    "lost": "Perduda",
+    "found": "Trobada",
+    "reunited": "Retro-bada"
+  },
+  "animals": {
+    "DOG": "Gos",
+    "CAT": "Gat",
+    "BIRD": "Ocell",
+    "OTHER": "Un altre animal"
+  },
+  "card": {
+    "unknownName": "Nom desconegut",
+    "reportImageAlt": "Avís de mascota {{type}}: {{title}}",
+    "inCare": "La persona que ha avisat la té a cura",
+    "sighted": "Vista",
+    "safe": "Segura",
+    "searchRadius": "Radi de cerca · {{radius}} km",
+    "lostDate": "Perduda {{date}}",
+    "foundDate": "Trobada {{date}}",
+    "dateUnavailable": "Data no disponible",
+    "illustration": "Il·lustració",
+    "illustrationAlt": "Il·lustració de {{animal}}; imatge predeterminada, no és una fotografia de l'avís"
+  },
+  "listing": {
+    "lostEyebrow": "Avisos de mascotes perdudes",
+    "lostTitle": "Mascotes perdudes",
+    "lostDescription": "Consulta els avisos actius de persones que busquen ajuda per trobar la seva mascota.",
+    "foundEyebrow": "Avisos de mascotes trobades",
+    "foundTitle": "Animals trobats recentment",
+    "foundDescription": "Consulta els avisos actius d'animals trobats per la comunitat RASTRO.",
+    "reports_one": "{{formattedCount}} avís",
+    "reports_other": "{{formattedCount}} avisos",
+    "reports_many": "{{formattedCount}} avisos",
+    "lostLoading": "Carregant avisos de mascotes perdudes…",
+    "foundLoading": "Carregant avisos d'animals trobats…",
+    "lostError": "No s'han pogut carregar els avisos de mascotes perdudes.",
+    "foundError": "No s'han pogut carregar els avisos d'animals trobats.",
+    "lostEmpty": "No hi ha avisos actius de mascotes perdudes en aquesta pàgina.",
+    "foundEmpty": "No hi ha avisos actius d'animals trobats en aquesta pàgina.",
+    "lostPages": "Pàgines d'avisos de mascotes perdudes",
+    "foundPages": "Pàgines d'avisos de mascotes trobades",
+    "previous": "Anterior",
+    "next": "Següent",
+    "deleted": "L'avís s'ha eliminat correctament.",
+    "deletionUncertain": "No s'ha pogut confirmar l'eliminació. Revisa aquest llistat per comprovar si l'avís encara està disponible."
+  },
+  "photo": {
+    "illustration": "Il·lustració",
+    "alt": "Il·lustració de {{animal}}; imatge predeterminada, no és una fotografia de l'avís"
+  }
+}

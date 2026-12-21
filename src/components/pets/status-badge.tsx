@@ -2,14 +2,15 @@
 import { Heart, Search, Sparkles } from "lucide-react";
 import type { PetStatus } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 const styles: Record<
   PetStatus,
-  { label: string; className: string; Icon: typeof Search }
+  { key: string; className: string; Icon: typeof Search }
 > = {
-  lost: { label: "Lost", className: "bg-primary text-primary-foreground", Icon: Search },
-  found: { label: "Found", className: "bg-info text-white", Icon: Sparkles },
-  reunited: { label: "Reunited", className: "bg-success text-white", Icon: Heart },
+  lost: { key: "status.lost", className: "bg-primary text-primary-foreground", Icon: Search },
+  found: { key: "status.found", className: "bg-info text-white", Icon: Sparkles },
+  reunited: { key: "status.reunited", className: "bg-success text-white", Icon: Heart },
 };
 
 export function StatusBadge({
@@ -21,7 +22,8 @@ export function StatusBadge({
   className?: string;
   pulse?: boolean;
 }) {
-  const { label, className: tone, Icon } = styles[status];
+  const { t } = useTranslation("reports");
+  const { key, className: tone, Icon } = styles[status];
 
   return (
     <span
@@ -39,7 +41,7 @@ export function StatusBadge({
       ) : (
         <Icon className="size-3.5" aria-hidden="true" />
       )}
-      {label}
+      {t(key)}
     </span>
   );
 }

@@ -1,8 +1,11 @@
 import { fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { PetCard } from "@/components/pets/pet-card";
 import { pets } from "@/lib/data";
+import { i18n } from "@/i18n";
+
+afterEach(async () => { await i18n.changeLanguage("en"); });
 
 describe("PetCard", () => {
   it("renders an accessible image, status and routed pet details link", () => {
@@ -82,5 +85,23 @@ describe("PetCard", () => {
     expect(illustration).toHaveClass("object-cover");
     expect(container.querySelector("img[aria-hidden='true']")).not.toBeInTheDocument();
     expect(within(container).getByText("Illustration")).toBeInTheDocument();
+  });
+
+  it("localizes report labels and formatting without translating the title or description", async () => {
+    await i18n.changeLanguage("es");
+    const report = {
+      id: "lost-es", title: "Luna busca su hogar", description: "Collar rojo", animalType: "DOG" as const,
+      lostAt: "2026-12-14T10:00:00Z", approxAge: null, ageUnit: null, searchRadiusKm: 5,
+      photoUrl: "https://images.example.test/luna.png", status: "ACTIVE", createdAt: "2026-12-14T11:00:00Z",
+      approximateLatitude: 41.39, approximateLongitude: 2.17, isOwner: false,
+    };
+    const { container } = render(<MemoryRouter><PetCard report={report} /></MemoryRouter>);
+    const content = within(container);
+
+    expect(content.getByText("Perdida")).toBeInTheDocument();
+    expect(content.getByText("Radio de búsqueda · 5 km")).toBeInTheDocument();
+    expect(content.getByText("Luna busca su hogar")).toBeInTheDocument();
+    expect(content.getByText("Collar rojo")).toBeInTheDocument();
+    expect(content.getByRole("img", { name: "Aviso de mascota perdida: Luna busca su hogar" })).toBeInTheDocument();
   });
 });

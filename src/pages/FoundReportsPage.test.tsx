@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as foundReports from "@/services/foundReports";
 import { FoundReportsPage } from "@/pages/FoundReportsPage";
+import { i18n } from "@/i18n";
 
 const found = {
   id: "found-1", title: "Dog found near the park", description: "Brown coat", animalType: "DOG" as const,
@@ -15,7 +16,7 @@ function renderListing(entry = "/found") {
   return render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/found" element={<FoundReportsPage />} /></Routes></MemoryRouter>);
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(async () => { cleanup(); vi.restoreAllMocks(); await i18n.changeLanguage("en"); });
 
 describe("FoundReportsPage", () => {
   it("loads FOUND cards with their detail route, sighting label and photo fallback", async () => {
@@ -49,5 +50,20 @@ describe("FoundReportsPage", () => {
     vi.spyOn(foundReports, "listFoundReports").mockReturnValue(new Promise(() => undefined));
     renderListing();
     expect(screen.getByRole("status")).toHaveTextContent("Loading found reports");
+  });
+
+  it("localizes found listings and pagination while keeping the report title unchanged", async () => {
+    await i18n.changeLanguage("ca");
+    vi.spyOn(foundReports, "listFoundReports").mockResolvedValue({
+      content: [{ ...found, title: "Gos trobat a prop del parc" }],
+      page: 0, size: 12, totalElements: 1, totalPages: 2, first: true, last: false,
+    });
+    renderListing();
+
+    expect(await screen.findByRole("heading", { name: "Animals trobats recentment" })).toBeInTheDocument();
+    expect(screen.getByText("1 avís")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Gos trobat a prop del parc/ })).toHaveAttribute("href", "/found/found-1");
+    expect(screen.getByRole("navigation", { name: "Pàgines d'avisos de mascotes trobades" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Següent" })).toBeEnabled();
   });
 });

@@ -1,0 +1,52 @@
+{
+  "status": {
+    "lost": "Lost",
+    "found": "Found",
+    "reunited": "Reunited"
+  },
+  "animals": {
+    "DOG": "Dog",
+    "CAT": "Cat",
+    "BIRD": "Bird",
+    "OTHER": "Other animal"
+  },
+  "card": {
+    "unknownName": "Unknown name",
+    "reportImageAlt": "{{type}} report: {{title}}",
+    "inCare": "In the reporter’s care",
+    "sighted": "Sighted",
+    "safe": "Safe",
+    "searchRadius": "Search radius · {{radius}} km",
+    "lostDate": "Lost {{date}}",
+    "foundDate": "Found {{date}}",
+    "dateUnavailable": "Date unavailable",
+    "illustration": "Illustration",
+    "illustrationAlt": "Illustration of a {{animal}}; default image, not an actual report photograph"
+  },
+  "listing": {
+    "lostEyebrow": "Lost animal reports",
+    "lostTitle": "Lost pets",
+    "lostDescription": "Browse active reports from pet owners looking for help.",
+    "foundEyebrow": "Found animal reports",
+    "foundTitle": "Recently found animals",
+    "foundDescription": "Browse active reports of animals found by the Rastro community.",
+    "reports_one": "{{formattedCount}} report",
+    "reports_other": "{{formattedCount}} reports",
+    "lostLoading": "Loading lost reports…",
+    "foundLoading": "Loading found reports…",
+    "lostError": "Lost reports could not be loaded.",
+    "foundError": "Found reports could not be loaded.",
+    "lostEmpty": "No active lost reports on this page.",
+    "foundEmpty": "No active found reports on this page.",
+    "lostPages": "Lost reports pages",
+    "foundPages": "Found reports pages",
+    "previous": "Previous",
+    "next": "Next",
+    "deleted": "Report deleted successfully.",
+    "deletionUncertain": "Deletion could not be confirmed. Review this listing to verify whether the report is still available."
+  },
+  "photo": {
+    "illustration": "Illustration",
+    "alt": "Illustration of a {{animal}}; default image, not an actual report photograph"
+  }
+}

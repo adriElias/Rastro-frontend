@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as lostReports from "@/services/lostReports";
 import { LostReportsPage } from "@/pages/LostReportsPage";
+import { i18n } from "@/i18n";
 
 const report = {
   id: "report-1",
@@ -29,9 +30,10 @@ function renderListing(initialEntry = "/lost") {
   );
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
+  await i18n.changeLanguage("en");
 });
 
 describe("LostReportsPage", () => {
@@ -77,5 +79,33 @@ describe("LostReportsPage", () => {
     list.mockResolvedValue({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0, first: true, last: true });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No active lost reports on this page.")).toBeInTheDocument();
+  });
+
+  it("localizes listing states and labels without translating report content", async () => {
+    await i18n.changeLanguage("es");
+    vi.spyOn(lostReports, "listLostReports").mockResolvedValue({
+      content: [{ ...report, title: "Luna busca su hogar", description: "Collar rojo y chapa en forma de corazón" }],
+      page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
+    });
+    renderListing();
+
+    expect(await screen.findByRole("heading", { name: "Mascotas perdidas" })).toBeInTheDocument();
+    expect(screen.getByText("1 aviso")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Luna busca su hogar/ })).toHaveAttribute("href", "/pets/report-1");
+    expect(screen.getByText("Collar rojo y chapa en forma de corazón")).toBeInTheDocument();
+    expect(screen.getByText("Perdida 14/12/2026")).toBeInTheDocument();
+    expect(screen.getByText("Radio de búsqueda · 5 km")).toBeInTheDocument();
+  });
+
+  it("translates loading, error, empty and pagination labels in Catalan", async () => {
+    await i18n.changeLanguage("ca");
+    const list = vi.spyOn(lostReports, "listLostReports").mockRejectedValueOnce(new Error("network"));
+    renderListing();
+    expect(await screen.findByRole("alert")).toHaveTextContent("No s'han pogut carregar els avisos de mascotes perdudes.");
+    expect(screen.getByRole("button", { name: "Torna-ho a provar" })).toBeInTheDocument();
+
+    list.mockResolvedValue({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0, first: true, last: true });
+    fireEvent.click(screen.getByRole("button", { name: "Torna-ho a provar" }));
+    expect(await screen.findByText("No hi ha avisos actius de mascotes perdudes en aquesta pàgina.")).toBeInTheDocument();
   });
 });
