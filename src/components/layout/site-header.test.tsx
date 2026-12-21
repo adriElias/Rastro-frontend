@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AuthContext } from "@/auth/AuthContext";
 
-function renderHeader(path: string) {
+function renderHeader(path: string, role: "USER" | "ADMIN" | null = null) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthContext.Provider value={{ hasAccessToken: false, setAccessToken: () => true, logout: () => undefined }}>
+      <AuthContext.Provider value={{ hasAccessToken: role !== null, role, setAccessToken: () => true, logout: () => undefined }}>
         <SiteHeader />
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -28,6 +28,16 @@ describe("SiteHeader", () => {
     );
     expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "My Reports" })).toHaveAttribute("href", "/my-reports");
     expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+  });
+
+  it("shows the administration entry only to administrators", () => {
+    const user = renderHeader("/", "USER");
+    expect(within(user.container).queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    user.unmount();
+
+    const administrator = renderHeader("/", "ADMIN");
+    expect(within(administrator.container).getByRole("navigation", { name: "Main" }).querySelector('a[href="/admin"]'))
+      .toHaveAttribute("href", "/admin");
   });
 
   it("marks the current route as active in the main navigation", () => {

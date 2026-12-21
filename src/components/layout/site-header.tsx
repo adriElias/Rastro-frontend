@@ -5,6 +5,7 @@ import { Logo } from "@/components/brand/logo";
 import { action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { useAuth } from "@/auth/useAuth";
 
 export const mainNav = [
   { href: "/", label: "Home" },
@@ -15,6 +16,8 @@ export const mainNav = [
 ];
 
 export function SiteHeader() {
+  const { role } = useAuth();
+
   return (
     <header className="sticky top-0 z-[1100] border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
@@ -36,6 +39,19 @@ export function SiteHeader() {
               {item.label}
             </NavLink>
           ))}
+          {role === "ADMIN" ? (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => cn(
+                "relative rounded-full px-4 py-2 text-sm font-bold transition-colors",
+                isActive
+                  ? "bg-accent text-accent-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              Administration
+            </NavLink>
+          ) : null}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Link

@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AuthContext } from "@/auth/AuthContext";
 
-function renderNav(path = "/", authenticated = false) {
+function renderNav(path = "/", authenticated = false, role: "USER" | "ADMIN" | null = null) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthContext.Provider value={{ hasAccessToken: authenticated, setAccessToken: () => true, logout: () => undefined }}>
+      <AuthContext.Provider value={{ hasAccessToken: authenticated, role, setAccessToken: () => true, logout: () => undefined }}>
         <MobileNav />
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -102,5 +102,17 @@ describe("MobileNav", () => {
     expect(within(nav).getByRole("button", { name: "Account" })).toBeInTheDocument();
     fireEvent.click(within(nav).getByRole("button", { name: "Account" }));
     expect(within(nav).getByRole("menuitem", { name: "My reports" })).toHaveAttribute("href", "/my-reports");
+  });
+
+  it("shows the administration entry on mobile only for administrators", () => {
+    const user = renderNav("/", true, "USER");
+    const userNav = within(user.container).getByRole("navigation", { name: "Mobile" });
+    expect(within(userNav).queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    user.unmount();
+
+    const administrator = renderNav("/", true, "ADMIN");
+    const adminNav = within(administrator.container).getByRole("navigation", { name: "Mobile" });
+    expect(within(adminNav).getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/admin");
+    expect(adminNav.querySelector("ul")).toHaveClass("grid-cols-6");
   });
 });

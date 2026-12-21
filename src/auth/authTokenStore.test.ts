@@ -4,6 +4,8 @@ import {
   clearAccessToken,
   clearAccessTokenIfCurrent,
   getAccessToken,
+  getAccessTokenRole,
+  getAccessTokenSubject,
   initializeAccessToken,
   isValidAccessToken,
   setAccessToken,
@@ -17,8 +19,8 @@ function encode(value: unknown) {
     .replaceAll("=", "");
 }
 
-function token(exp: number, subject = "user") {
-  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: subject, exp })}.signature`;
+function token(exp: number, subject = "user", role = "USER") {
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: subject, exp, role })}.signature`;
 }
 
 const validToken = () => token(Math.floor(Date.now() / 1000) + 900);
@@ -42,6 +44,15 @@ describe("authTokenStore", () => {
     expect(setAccessToken(accessToken)).toBe(true);
     expect(getAccessToken()).toBe(accessToken);
     expect(localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)).toBe(accessToken);
+  });
+
+  it("exposes only supported role claims from the current token", () => {
+    setAccessToken(token(Math.floor(Date.now() / 1000) + 900, "admin", "ADMIN"));
+    expect(getAccessTokenRole()).toBe("ADMIN");
+    expect(getAccessTokenSubject()).toBe("admin");
+
+    setAccessToken(token(Math.floor(Date.now() / 1000) + 900, "user", "OWNER"));
+    expect(getAccessTokenRole()).toBeNull();
   });
 
   it.each([
