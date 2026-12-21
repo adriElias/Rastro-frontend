@@ -2,7 +2,8 @@
   "status": {
     "lost": "Perduda",
     "found": "Trobada",
-    "reunited": "Retro-bada"
+    "reunited": "Retro-bada",
+    "active": "Activa"
   },
   "animals": {
     "DOG": "Gos",
@@ -13,7 +14,7 @@
   "card": {
     "unknownName": "Nom desconegut",
     "reportImageAlt": "Avís de mascota {{type}}: {{title}}",
-    "inCare": "La persona que ha avisat la té a cura",
+    "inCare": "A cura de la persona que l'ha trobat",
     "sighted": "Vista",
     "safe": "Segura",
     "searchRadius": "Radi de cerca · {{radius}} km",
@@ -46,6 +47,12 @@
     "deleted": "L'avís s'ha eliminat correctament.",
     "deletionUncertain": "No s'ha pogut confirmar l'eliminació. Revisa aquest llistat per comprovar si l'avís encara està disponible."
   },
+  "detail": {
+    "published": "Publicat el {{date}}", "lost": "Perduda", "found": "Trobada", "animalType": "Tipus d'animal", "approxAge": "Edat aproximada", "status": "Estat", "searchRadius": "Radi de cerca", "description": "Descripció", "lostArea": "Última zona on s'ha vist", "foundArea": "Zona aproximada on s'ha trobat", "privateLocation": "La ubicació exacta es manté privada.", "approximateLocation": "Ubicació aproximada; la ubicació exacta es manté privada.", "actions": "Accions de l'avís", "yourReport": "El teu avís", "updatePermission": "Actualitza les dades de l'avís i els permisos de contacte.", "publishedFound": "Has publicat aquest avís d'un animal trobat.", "edit": "Edita l'avís", "delete": "Elimina l'avís", "helpfulNeighbour": "Un veí pot ajudar", "helpLost": "Si reconeixes aquesta mascota, contacta directament amb la persona propietària. Comparteix l'avís amb persones properes.", "helpFound": "Ajuda a reunir aquest animal amb la seva família", "helpFoundText": "Si reconeixes aquest animal, contacta amb qui ha publicat l'avís i comparteix-lo amb persones properes.", "backLost": "Torna als avisos de mascotes perdudes", "backFound": "Torna als avisos d'animals trobats", "loading": "Carregant l'avís…", "notFound": "Avís no trobat", "unavailable": "Aquest avís ja no està disponible.", "browseLost": "Consulta els avisos de mascotes perdudes", "browseFound": "Consulta els avisos d'animals trobats", "loadError": "No s'ha pogut carregar l'avís", "connectionError": "Comprova la connexió i torna-ho a provar.", "retry": "Torna-ho a provar", "updated": "L'avís s'ha actualitzat correctament.", "checkStatus": "Comprova l'estat de l'avís", "mapApproximate": "Només zona aproximada · coordenades arrodonides a dos decimals", "mapRadius": "Radi de cerca: {{radius}} km", "mapError": "No s'han pogut carregar les imatges del mapa.", "mapUnavailable": "El mapa aproximat no està disponible fins que es configuri VITE_GEOAPIFY_API_KEY.", "mapRegion": "Mapa de la zona aproximada"
+  },
+  "contactAction": { "contactOwner": "Contacta amb la persona propietària", "contactReporter": "Contacta amb qui ha publicat l'avís", "owner": "la persona propietària", "reporter": "qui ha publicat l'avís", "loading": "Carregant les dades de contacte…", "unavailable": "El telèfon de {{reporter}} no està disponible.", "error": "No s'han pogut carregar les dades de contacte. Torna-ho a provar.", "signIn": "Inicia sessió per veure les dades de contacte de {{reporter}}.", "login": "Inicia la sessió" },
+  "shareAction": { "shared": "Avís compartit.", "copied": "Enllaç de l'avís copiat.", "copyPrompt": "Copia l'enllaç de l'avís:", "link": "Enllaç de l'avís", "select": "Selecciona l'enllaç de l'avís", "share": "Comparteix l'avís" },
+  "deleteDialog": { "title": "Vols eliminar l'avís?", "description": "Aquesta acció és permanent. L'avís i la ubicació s'eliminaran i no es podran restaurar.", "cancel": "Cancel·la", "deleting": "Eliminant l'avís…", "delete": "Elimina l'avís" },
   "photo": {
     "illustration": "Il·lustració",
     "alt": "Il·lustració de {{animal}}; imatge predeterminada, no és una fotografia de l'avís"

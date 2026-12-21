@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Phone } from "lucide-react";
 import { Link } from "react-router";
 import type { AuthContextValue } from "@/auth/AuthContext";
@@ -18,6 +19,7 @@ export function ReportContactAction({
   getContact: (id: string, signal?: AbortSignal) => Promise<{ phoneNumber: string | null }>;
   reporterLabel: string;
 }) {
+  const { t } = useTranslation("reports");
   const [contact, setContact] = useState<ContactState | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -49,18 +51,18 @@ export function ReportContactAction({
       {authSession.hasAccessToken ? (
         <>
           <button type="button" onClick={revealContact} disabled={currentContact?.status === "loading"} className={cn(action(), "w-full")}>
-            <Phone aria-hidden="true" />{reporterLabel === "owner" ? "Contact owner" : "Contact reporter"}
+            <Phone aria-hidden="true" />{t(reporterLabel === "owner" ? "contactAction.contactOwner" : "contactAction.contactReporter")}
           </button>
-          {currentContact?.status === "loading" ? <p className="mt-3 text-sm text-muted-foreground" role="status">Loading contact details…</p> : null}
+          {currentContact?.status === "loading" ? <p className="mt-3 text-sm text-muted-foreground" role="status">{t("contactAction.loading")}</p> : null}
           {currentContact?.status === "available" && currentContact.phoneNumber ? <a className="mt-3 flex items-center gap-2 font-bold text-primary" href={`tel:${currentContact.phoneNumber}`}><Phone aria-hidden="true" className="size-4" />{currentContact.phoneNumber}</a> : null}
-          {currentContact?.status === "unavailable" ? <p className="mt-3 text-sm text-muted-foreground" role="status">The {reporterLabel}&apos;s phone number is not available.</p> : null}
-          {currentContact?.status === "error" ? <p className="mt-3 text-sm text-destructive" role="alert">Contact details could not be loaded. Try again.</p> : null}
+          {currentContact?.status === "unavailable" ? <p className="mt-3 text-sm text-muted-foreground" role="status">{t("contactAction.unavailable", { reporter: t(reporterLabel === "owner" ? "contactAction.owner" : "contactAction.reporter") })}</p> : null}
+          {currentContact?.status === "error" ? <p className="mt-3 text-sm text-destructive" role="alert">{t("contactAction.error")}</p> : null}
         </>
       ) : (
         <div className="rounded-2xl bg-accent p-4">
-          <p className="text-sm leading-relaxed">Sign in to view the {reporterLabel}&apos;s contact details.</p>
-          <button type="button" disabled className={cn(action(), "mt-3 w-full")}><Phone aria-hidden="true" />{reporterLabel === "owner" ? "Contact owner" : "Contact reporter"}</button>
-          <Link to="/login" className="mt-3 inline-block font-bold text-primary underline underline-offset-2">Log in</Link>
+          <p className="text-sm leading-relaxed">{t("contactAction.signIn", { reporter: t(reporterLabel === "owner" ? "contactAction.owner" : "contactAction.reporter") })}</p>
+          <button type="button" disabled className={cn(action(), "mt-3 w-full")}><Phone aria-hidden="true" />{t(reporterLabel === "owner" ? "contactAction.contactOwner" : "contactAction.contactReporter")}</button>
+          <Link to="/login" className="mt-3 inline-block font-bold text-primary underline underline-offset-2">{t("contactAction.login")}</Link>
         </div>
       )}
     </div>

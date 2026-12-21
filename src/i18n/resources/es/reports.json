@@ -2,7 +2,8 @@
   "status": {
     "lost": "Perdida",
     "found": "Encontrada",
-    "reunited": "Reunida"
+    "reunited": "Reunida",
+    "active": "Activa"
   },
   "animals": {
     "DOG": "Perro",
@@ -46,6 +47,12 @@
     "deleted": "El aviso se ha eliminado correctamente.",
     "deletionUncertain": "No se pudo confirmar la eliminación. Revisa este listado para comprobar si el aviso sigue disponible."
   },
+  "detail": {
+    "published": "Publicado el {{date}}", "lost": "Perdida", "found": "Encontrada", "animalType": "Tipo de animal", "approxAge": "Edad aproximada", "status": "Estado", "searchRadius": "Radio de búsqueda", "description": "Descripción", "lostArea": "Última zona donde se vio", "foundArea": "Zona aproximada donde se encontró", "privateLocation": "La ubicación exacta se mantiene privada.", "approximateLocation": "Ubicación aproximada; la ubicación exacta se mantiene privada.", "actions": "Acciones del aviso", "yourReport": "Tu aviso", "updatePermission": "Actualiza los datos del aviso y los permisos de contacto.", "publishedFound": "Has publicado este aviso de un animal encontrado.", "edit": "Editar aviso", "delete": "Eliminar aviso", "helpfulNeighbour": "Una persona vecina puede ayudar", "helpLost": "Si reconoces a esta mascota, contacta directamente con su propietario. Comparte el aviso con personas cercanas.", "helpFound": "Ayuda a reunir a este animal con su familia", "helpFoundText": "Si reconoces a este animal, contacta con quien publicó el aviso y compártelo con personas cercanas.", "backLost": "Volver a los avisos de mascotas perdidas", "backFound": "Volver a los avisos de animales encontrados", "loading": "Cargando aviso…", "notFound": "Aviso no encontrado", "unavailable": "Este aviso ya no está disponible.", "browseLost": "Ver avisos de mascotas perdidas", "browseFound": "Ver avisos de animales encontrados", "loadError": "No se pudo cargar el aviso", "connectionError": "Comprueba la conexión e inténtalo de nuevo.", "retry": "Volver a intentarlo", "updated": "El aviso se ha actualizado correctamente.", "checkStatus": "Comprobar el estado del aviso", "mapApproximate": "Solo zona aproximada · coordenadas redondeadas a dos decimales", "mapRadius": "Radio de búsqueda: {{radius}} km", "mapError": "No se pudieron cargar los mosaicos del mapa.", "mapUnavailable": "El mapa aproximado no está disponible hasta configurar VITE_GEOAPIFY_API_KEY.", "mapRegion": "Mapa de la zona aproximada"
+  },
+  "contactAction": { "contactOwner": "Contactar con el propietario", "contactReporter": "Contactar con quien publicó el aviso", "owner": "la persona propietaria", "reporter": "quien publicó el aviso", "loading": "Cargando datos de contacto…", "unavailable": "El teléfono de {{reporter}} no está disponible.", "error": "No se pudieron cargar los datos de contacto. Inténtalo de nuevo.", "signIn": "Inicia sesión para ver los datos de contacto de {{reporter}}.", "login": "Iniciar sesión" },
+  "shareAction": { "shared": "Aviso compartido.", "copied": "Enlace del aviso copiado.", "copyPrompt": "Copia el enlace del aviso:", "link": "Enlace del aviso", "select": "Seleccionar enlace del aviso", "share": "Compartir aviso" },
+  "deleteDialog": { "title": "¿Eliminar el aviso?", "description": "Esta acción es permanente. El aviso y su ubicación se eliminarán y no se podrán recuperar.", "cancel": "Cancelar", "deleting": "Eliminando aviso…", "delete": "Eliminar aviso" },
   "photo": {
     "illustration": "Ilustración",
     "alt": "Ilustración de {{animal}}; imagen predeterminada, no es una fotografía del aviso"

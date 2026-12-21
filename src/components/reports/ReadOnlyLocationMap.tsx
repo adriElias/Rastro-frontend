@@ -1,15 +1,17 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Circle, CircleMarker, MapContainer, TileLayer } from "react-leaflet";
 import { getGeoapifyApiKey, getGeoapifyTileUrl, MAP_TILE_ATTRIBUTION } from "@/components/maps/mapConfiguration";
 import type { Coordinates } from "@/components/reports/locationValidation";
 import "@/components/reports/LocationMapPicker.css";
 
 export function ReadOnlyLocationMap({ location, radiusKm }: { location: Coordinates; radiusKm: number }) {
+  const { t } = useTranslation("reports");
   const [tileError, setTileError] = useState(false);
   const apiKey = getGeoapifyApiKey();
 
   if (!apiKey) {
-    return <p className="rounded-3xl border border-border bg-accent p-8 text-center text-sm text-muted-foreground">The approximate map is unavailable until VITE_GEOAPIFY_API_KEY is configured.</p>;
+    return <p className="rounded-3xl border border-border bg-accent p-8 text-center text-sm text-muted-foreground">{t("detail.mapUnavailable")}</p>;
   }
 
   return (
@@ -34,9 +36,9 @@ export function ReadOnlyLocationMap({ location, radiusKm }: { location: Coordina
         <CircleMarker center={[location.latitude, location.longitude]} radius={7} pathOptions={{ color: "white", fillColor: "var(--primary)", fillOpacity: 1, weight: 3 }} />
       </MapContainer>
       <div className="border-t border-border bg-card px-4 py-3 text-center text-xs text-muted-foreground">
-        <p>Approximate area only · coordinates rounded to two decimal places</p>
-        <p className="mt-1">Search radius: {radiusKm} km</p>
-        {tileError ? <p role="status" className="mt-1">Map tiles could not be loaded.</p> : null}
+         <p>{t("detail.mapApproximate")}</p>
+         <p className="mt-1">{t("detail.mapRadius", { radius: radiusKm })}</p>
+         {tileError ? <p role="status" className="mt-1">{t("detail.mapError")}</p> : null}
       </div>
     </div>
   );

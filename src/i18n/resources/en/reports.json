@@ -2,7 +2,8 @@
   "status": {
     "lost": "Lost",
     "found": "Found",
-    "reunited": "Reunited"
+    "reunited": "Reunited",
+    "active": "Active"
   },
   "animals": {
     "DOG": "Dog",
@@ -49,6 +50,12 @@
     "illustration": "Illustration",
     "alt": "Illustration of a {{animal}}; default image, not an actual report photograph"
   },
+  "detail": {
+    "published": "Published {{date}}", "lost": "Lost", "found": "Found", "animalType": "Animal type", "approxAge": "Approximate age", "status": "Status", "searchRadius": "Search radius", "description": "Description", "lostArea": "Last seen area", "foundArea": "Approximate found area", "privateLocation": "The exact location is kept private.", "approximateLocation": "Approximate location; the exact location is kept private.", "actions": "Report actions", "yourReport": "Your report", "updatePermission": "Update report details and contact permission.", "publishedFound": "You published this found animal report.", "edit": "Edit report", "delete": "Delete report", "helpfulNeighbour": "A helpful neighbour", "helpLost": "If you recognize this pet, contact the owner directly. Please share the report with people nearby.", "helpFound": "Help reunite this animal", "helpFoundText": "If you recognize this animal, contact the reporter and share the report with people nearby.", "backLost": "Back to lost reports", "backFound": "Back to found reports", "loading": "Loading report…", "notFound": "Report not found", "unavailable": "This report is no longer available.", "browseLost": "Browse lost reports", "browseFound": "Browse found reports", "loadError": "Report could not be loaded", "connectionError": "Check your connection and try again.", "retry": "Try again", "updated": "Report updated successfully.", "checkStatus": "Check report status", "mapApproximate": "Approximate area only · coordinates rounded to two decimal places", "mapRadius": "Search radius: {{radius}} km", "mapError": "Map tiles could not be loaded.", "mapUnavailable": "The approximate map is unavailable until VITE_GEOAPIFY_API_KEY is configured.", "mapRegion": "Approximate report map"
+  },
+  "contactAction": { "contactOwner": "Contact owner", "contactReporter": "Contact reporter", "owner": "owner", "reporter": "reporter", "loading": "Loading contact details…", "unavailable": "The {{reporter}}'s phone number is not available.", "error": "Contact details could not be loaded. Try again.", "signIn": "Sign in to view the {{reporter}}'s contact details.", "login": "Log in" },
+  "shareAction": { "shared": "Report shared.", "copied": "Report link copied.", "copyPrompt": "Copy this report link:", "link": "Report link", "select": "Select report link", "share": "Share report" },
+  "deleteDialog": { "title": "Delete report?", "description": "This action is permanent. The report and its location will be deleted and cannot be restored.", "cancel": "Cancel", "deleting": "Deleting report…", "delete": "Delete report" },
   "forms": {
     "common": {
       "backToTypes": "Back to report types",

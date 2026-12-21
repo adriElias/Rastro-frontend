@@ -5,10 +5,11 @@ import { AuthContext } from "@/auth/AuthContext";
 import * as lostReports from "@/services/lostReports";
 import { LostReportDetailPage } from "@/pages/LostReportDetailPage";
 import { LostReportsPage } from "@/pages/LostReportsPage";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/ReadOnlyLocationMap", () => ({
   ReadOnlyLocationMap: ({ location, radiusKm }: { location: { latitude: number; longitude: number }; radiusKm: number }) => (
-    <div role="region" aria-label="Approximate report map" data-location={`${location.latitude},${location.longitude}`} data-radius={radiusKm} />
+    <div role="region" aria-label={i18n.t("detail.mapRegion", { ns: "reports" })} data-location={`${location.latitude},${location.longitude}`} data-radius={radiusKm} />
   ),
 }));
 
@@ -39,9 +40,10 @@ function renderDetail({ authenticated = false, reportId = "report-1" }: { authen
   );
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
+  await i18n.changeLanguage("en");
   if (originalShareDescriptor) Object.defineProperty(navigator, "share", originalShareDescriptor);
   else Reflect.deleteProperty(navigator, "share");
   if (originalClipboardDescriptor) Object.defineProperty(navigator, "clipboard", originalClipboardDescriptor);
@@ -52,6 +54,26 @@ const originalShareDescriptor = Object.getOwnPropertyDescriptor(navigator, "shar
 const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 
 describe("LostReportDetailPage", () => {
+  it("localizes LOST details live while preserving the original report content", async () => {
+    vi.spyOn(lostReports, "getLostReport").mockResolvedValue(report);
+    renderDetail();
+    expect(await screen.findByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+    await i18n.changeLanguage("es");
+
+    expect(screen.getByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descripción" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Última zona donde se vio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Acciones del aviso" })).toBeInTheDocument();
+    expect(screen.getByText("4 años")).toBeInTheDocument();
+    expect(screen.getByText("Activa")).toBeInTheDocument();
+    expect(screen.getByText(report.description)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Mapa de la zona aproximada" })).toBeInTheDocument();
+
+    await i18n.changeLanguage("ca");
+    expect(screen.getByRole("heading", { name: "Descripció" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+  });
+
   it("renders real report content, photo and only approximate coordinates", async () => {
     vi.spyOn(lostReports, "getLostReport").mockResolvedValue(report);
     renderDetail();
