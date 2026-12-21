@@ -19,6 +19,7 @@ import { CommunityMapPage } from "@/pages/CommunityMapPage";
 import { RequireAdmin } from "@/router/RequireAdmin";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { AdminDashboardPage } from "@/pages/AdminDashboardPage";
+import { UserManagementPage } from "@/pages/UserManagementPage";
 
 function PageNotAvailable() {
   return (
@@ -66,6 +67,7 @@ export function AppRouter() {
       <Route path="/admin" element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
+          <Route path="users" element={<UserManagementPage />} />
           <Route path="*" element={<PageNotAvailable />} />
         </Route>
       </Route>
