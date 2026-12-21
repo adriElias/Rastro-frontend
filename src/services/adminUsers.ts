@@ -14,6 +14,16 @@ export type AdminUserSummary = {
   registrationDate: string;
 };
 
+export type AdminUserDetails = AdminUserSummary & {
+  phoneNumber: string | null;
+};
+
+export type AdminUserUpdateRequest = {
+  name?: string;
+  lastName?: string;
+  phoneNumber?: string | null;
+};
+
 export type AdminUserPage = {
   content: AdminUserSummary[];
   page: number;
@@ -80,6 +90,37 @@ export async function listAdminUsers(
       params: query,
       signal,
     });
+    return response.data;
+  } catch (error) {
+    throw mapAdminError(error);
+  }
+}
+
+export async function getAdminUser(id: string, signal?: AbortSignal): Promise<AdminUserDetails> {
+  try {
+    const response = await apiClient.get<AdminUserDetails>(`/v1/admin/users/${encodeURIComponent(id)}`, { signal });
+    return response.data;
+  } catch (error) {
+    throw mapAdminError(error);
+  }
+}
+
+export async function updateAdminUser(
+  id: string,
+  request: AdminUserUpdateRequest,
+  signal?: AbortSignal,
+): Promise<AdminUserDetails> {
+  const payload: AdminUserUpdateRequest = {};
+  if (request.name !== undefined) payload.name = request.name;
+  if (request.lastName !== undefined) payload.lastName = request.lastName;
+  if (request.phoneNumber !== undefined) payload.phoneNumber = request.phoneNumber;
+
+  try {
+    const response = await apiClient.patch<AdminUserDetails>(
+      `/v1/admin/users/${encodeURIComponent(id)}`,
+      payload,
+      { signal },
+    );
     return response.data;
   } catch (error) {
     throw mapAdminError(error);

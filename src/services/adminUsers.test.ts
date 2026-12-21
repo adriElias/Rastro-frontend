@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/services/apiClient";
 import {
   AdminApiError,
+  getAdminUser,
   listAdminUsers,
+  updateAdminUser,
+  type AdminUserDetails,
   type AdminUserPage,
 } from "@/services/adminUsers";
 
@@ -23,6 +26,11 @@ const response: AdminUserPage = {
   totalPages: 1,
   first: true,
   last: true,
+};
+
+const userDetails: AdminUserDetails = {
+  ...response.content[0],
+  phoneNumber: "555123456",
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -74,5 +82,22 @@ describe("admin user API service", () => {
     vi.spyOn(apiClient, "get").mockRejectedValue(new Error("internal detail"));
 
     await expect(listAdminUsers()).rejects.toBeInstanceOf(AdminApiError);
+  });
+
+  it("loads user detail through the administrative endpoint", async () => {
+    const request = vi.spyOn(apiClient, "get").mockResolvedValue({ data: userDetails } as never);
+    const signal = new AbortController().signal;
+
+    await expect(getAdminUser(userDetails.id, signal)).resolves.toEqual(userDetails);
+    expect(request).toHaveBeenCalledWith(`/v1/admin/users/${userDetails.id}`, { signal });
+  });
+
+  it("patches only the allowlisted personal profile fields", async () => {
+    const request = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: userDetails } as never);
+    const patch = { name: "Maria", lastName: "Garcia", phoneNumber: null };
+    const signal = new AbortController().signal;
+
+    await expect(updateAdminUser(userDetails.id, patch, signal)).resolves.toEqual(userDetails);
+    expect(request).toHaveBeenCalledWith(`/v1/admin/users/${userDetails.id}`, patch, { signal });
   });
 });
