@@ -12,8 +12,11 @@ import { card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { useCurrentLocation } from "@/hooks/useCurrentLocation";
 import { createFoundReport, FoundReportCreationError } from "@/services/foundReports";
+import { useTranslation } from "react-i18next";
+import { reportSubmissionErrorKey, translateReportFieldErrors, type ReportSubmissionMessage } from "@/components/reports/reportTranslations";
 
 export function FoundReportPage() {
+  const { t } = useTranslation("reports");
   const navigate = useNavigate();
   const [animalType, setAnimalType] = useState<AnimalType>("DOG");
   const [title, setTitle] = useState("");
@@ -30,7 +33,7 @@ export function FoundReportPage() {
   const [photoPending, setPhotoPending] = useState(false);
   const [validatedFields, setValidatedFields] = useState<Partial<Record<FoundReportFormField, true>>>({});
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "success" | "uncertain">("idle");
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<ReportSubmissionMessage | null>(null);
   const requestInFlightRef = useRef(false);
 
   const validation = validateFoundReportForm({ animalType, title, description, approxAge, ageUnit,
@@ -49,20 +52,20 @@ export function FoundReportPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Report a found pet · RASTRO";
+    document.title = `${t("forms.found.createTitlePrefix")} ${t("forms.found.createTitle")} · RASTRO`;
     return () => { document.title = previousTitle; };
-  }, []);
+  }, [t]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (requestInFlightRef.current || submissionStatus !== "idle") return;
     markValidated("animalType", "title", "description", "approxAge", "ageUnit", "foundDate", "foundTime", "location", "searchRadiusKm");
     if (photoPending) {
-      setSubmissionError("Wait for the selected photo preview to finish before submitting.");
+      setSubmissionError({ key: "forms.errors.photoPending", fieldErrors: [] });
       return;
     }
     if (!validation.valid) {
-      setSubmissionError("Review the highlighted fields before submitting your report.");
+      setSubmissionError({ key: "forms.errors.reviewFields", fieldErrors: [] });
       return;
     }
     requestInFlightRef.current = true;
@@ -76,14 +79,15 @@ export function FoundReportPage() {
       if (error instanceof FoundReportCreationError && error.kind === "uncertain") {
         setPhoto(null);
         setSubmissionStatus("uncertain");
-        setSubmissionError(error.message);
+        setSubmissionError({ key: reportSubmissionErrorKey(error.code, error.kind, "create", error.message), fieldErrors: error.fieldErrors });
       } else {
         setSubmissionStatus("idle");
-        const message = error instanceof Error ? error.message : "The found report could not be created. Please try again.";
-        const fieldErrors = error instanceof FoundReportCreationError
-          ? error.fieldErrors.map(({ field, message: detail }) => `${field}: ${detail}`).join("; ")
-          : "";
-        setSubmissionError(fieldErrors ? `${message} ${fieldErrors}` : message);
+        setSubmissionError({
+          key: error instanceof FoundReportCreationError
+            ? reportSubmissionErrorKey(error.code, error.kind, "create", error.message)
+            : "forms.errors.createFailed",
+          fieldErrors: error instanceof FoundReportCreationError ? error.fieldErrors : [],
+        });
       }
     } finally {
       requestInFlightRef.current = false;
@@ -95,40 +99,40 @@ export function FoundReportPage() {
       <header className="mb-7">
         <BackToReportTypesLink />
         <div className="mt-5 flex items-baseline justify-between gap-4">
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">Help an animal get home</p>
-          <span className="text-xs font-semibold text-muted-foreground">Found report</span>
+          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">{t("forms.found.eyebrow")}</p>
+          <span className="text-xs font-semibold text-muted-foreground">{t("forms.found.reportLabel")}</span>
         </div>
-        <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">Report a <span className="relative text-primary">Found Pet<span className="absolute -bottom-1 left-0 right-1 h-1 rounded-full bg-secondary" /></span></h1>
+        <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">{t("forms.found.createTitlePrefix")} <span className="relative text-primary">{t("forms.found.createTitle")}<span className="absolute -bottom-1 left-0 right-1 h-1 rounded-full bg-secondary" /></span></h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Share what you know so the animal&apos;s family can recognise them and get in touch.
+          {t("forms.found.description")}
         </p>
       </header>
 
       {submissionStatus === "idle" || submissionStatus === "submitting" ? (
         <ReportHeroImage
           src="/images/found-report-hero.jpeg"
-          alt="A neighbour caring for a found dog in a welcoming neighbourhood"
-          status="Found nearby"
-          captionTitle="A helping hand"
-          captionDescription="starts with a safe sighting"
+          alt={t("forms.found.heroAlt")}
+          status={t("forms.found.heroStatus")}
+          captionTitle={t("forms.found.heroCaptionTitle")}
+          captionDescription={t("forms.found.heroCaptionDescription")}
         />
       ) : null}
 
       {submissionStatus === "success" ? (
         <section className={cn(card, "p-6 text-center sm:p-8")} role="status" aria-live="polite">
-          <h2 className="text-2xl font-extrabold">Your report was created</h2>
-          <p className="mt-2 text-muted-foreground">Your found animal report is now available to the community.</p>
-          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">Return to reports</button>
+          <h2 className="text-2xl font-extrabold">{t("forms.found.successTitle")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("forms.found.successDescription")}</p>
+          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">{t("forms.found.returnToReports")}</button>
         </section>
       ) : submissionStatus === "uncertain" ? (
         <section className={cn(card, "p-6 text-center sm:p-8")} role="alert">
-          <h2 className="text-2xl font-extrabold">Creation could not be confirmed</h2>
-          <p className="mt-2 text-muted-foreground">{submissionError}</p>
-          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">Return to reports</button>
+          <h2 className="text-2xl font-extrabold">{t("forms.found.creationUncertain")}</h2>
+          <p className="mt-2 text-muted-foreground">{submissionError ? <>{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</> : ""}</p>
+          <button type="button" onClick={() => navigate("/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">{t("forms.found.returnToReports")}</button>
         </section>
       ) : (
         <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="flex flex-col">
-          {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
+          {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</p> : null}
           <fieldset disabled={submissionStatus === "submitting"} className="contents">
             <ReportPhotoField value={photo} onFileChange={setPhoto} onPendingChange={setPhotoPending} />
 
@@ -150,12 +154,12 @@ export function FoundReportPage() {
               currentLocation={{ isLoading: currentLocation.isLoading, error: currentLocation.error, onRequest: currentLocation.requestCurrentLocation }}
             />
           </fieldset>
-          <div role="group" aria-label="Report actions" className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0">
+          <div role="group" aria-label={t("forms.common.reportActions")} className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0">
             <div className="mx-auto flex max-w-3xl gap-2">
-              <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate("/report")} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:opacity-70">Cancel</button>
-              <button type="submit" disabled={submissionStatus !== "idle" || photoPending} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">{submissionStatus === "submitting" ? "Creating report…" : "Create report"}</button>
+              <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate("/report")} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:opacity-70">{t("forms.common.cancel")}</button>
+              <button type="submit" disabled={submissionStatus !== "idle" || photoPending} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">{submissionStatus === "submitting" ? t("forms.common.creating") : t("forms.common.create")}</button>
             </div>
-            <p className="mt-2 text-center text-xs text-muted-foreground">Your contact details stay private unless you choose to share them.</p>
+            <p className="mt-2 text-center text-xs text-muted-foreground">{t("forms.common.contactPrivate")}</p>
           </div>
         </form>
       )}

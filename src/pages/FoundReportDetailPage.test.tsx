@@ -5,10 +5,11 @@ import { AuthContext } from "@/auth/AuthContext";
 import * as foundReports from "@/services/foundReports";
 import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
 import { FoundReportsPage } from "@/pages/FoundReportsPage";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/ReadOnlyLocationMap", () => ({
   ReadOnlyLocationMap: ({ location, radiusKm }: { location: { latitude: number; longitude: number }; radiusKm: number }) =>
-    <div role="region" aria-label="Approximate report map" data-location={`${location.latitude},${location.longitude}`} data-radius={radiusKm} />,
+    <div role="region" aria-label={i18n.t("detail.mapRegion", { ns: "reports" })} data-location={`${location.latitude},${location.longitude}`} data-radius={radiusKm} />,
 }));
 
 const report = {
@@ -24,9 +25,24 @@ function renderDetail(authenticated = false) {
   </AuthContext.Provider>);
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(async () => { cleanup(); vi.restoreAllMocks(); await i18n.changeLanguage("en"); });
 
 describe("FoundReportDetailPage", () => {
+  it("localizes FOUND facts and actions without translating the title or description", async () => {
+    vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
+    renderDetail();
+    expect(await screen.findByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+    await i18n.changeLanguage("ca");
+
+    expect(screen.getByRole("heading", { name: report.title, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descripció" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Zona aproximada on s'ha trobat" })).toBeInTheDocument();
+    expect(screen.getByText("4 anys")).toBeInTheDocument();
+    expect(screen.getByText(report.description)).toBeInTheDocument();
+    expect(screen.getByText("A cura de la persona que l'ha trobat")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Mapa de la zona aproximada" })).toBeInTheDocument();
+  });
+
   it("renders the found date, care status, approximate location and image fallback", async () => {
     vi.spyOn(foundReports, "getFoundReport").mockResolvedValue(report);
     renderDetail();

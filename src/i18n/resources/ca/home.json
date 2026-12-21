@@ -1,0 +1,76 @@
+{
+  "title": "Troba el camí cap a casa",
+  "hero": {
+    "activeSearch_one": "Ara es busca {{formattedCount}} mascota",
+    "activeSearch_other": "Ara es busquen {{formattedCount}} mascotes",
+    "activeSearch_many": "Ara es busquen {{formattedCount}} mascotes",
+    "titleLead": "Ajudem les mascotes a",
+    "titleHighlight": "tornar a casa",
+    "description": "RASTRO connecta el veïnat per trobar abans gossos, gats i ocells perduts. Publica un avís en menys d'un minut, segueix els albiraments al mapa i retroba't amb qui més estimes.",
+    "imageAlt": "Un gos i un gat feliços asseguts junts en un parc assolellat",
+    "searchLabel": "Cerca per raça, nom o barri",
+    "searchPlaceholder": "Raça, nom o barri…",
+    "searchButton": "Cerca",
+    "lostAction": "He perdut la meva mascota",
+    "foundAction": "He trobat una mascota",
+    "reunited": "mascotes retrobades amb les seves famílies",
+    "newSighting": "Nou albirament de {{name}}",
+    "sightingLocation": "{{zone}} · {{time}}"
+  },
+  "stats": {
+    "communityImpact": "Impacte comunitari",
+    "reunited": "Mascotes retrobades",
+    "sightings": "Albiraments aquesta setmana",
+    "neighbours": "Veïnat que ajuda"
+  },
+  "recent": {
+    "lostTitle": "Mascotes perdudes recentment",
+    "lostEyebrow": "Avisos de mascotes perdudes",
+    "lostDescription": "Els darrers avisos actius de mascotes perdudes de la comunitat RASTRO.",
+    "foundTitle": "Mascotes trobades recentment",
+    "foundEyebrow": "Avisos de mascotes trobades",
+    "foundDescription": "Els darrers avisos actius de mascotes trobades de la comunitat RASTRO.",
+    "seeAll": "Mostra'ls tots",
+    "loading": "Carregant els avisos recents…",
+    "error": "No s'han pogut carregar els avisos recents.",
+    "empty": "Encara no hi ha avisos actius."
+  },
+  "mapPreview": {
+    "eyebrow": "MAPA COMUNITARI",
+    "title": "Descobreix què passa al teu barri",
+    "description": "Troba animals perduts i trobats a prop de la teva ubicació.",
+    "lost": "Avisos de mascotes perdudes",
+    "found": "Avisos de mascotes trobades",
+    "open": "Obre el mapa complet",
+    "expand": "Amplia el mapa"
+  },
+  "howItWorks": {
+    "eyebrow": "Com funciona",
+    "title": "Quatre passos senzills, una gran comunitat",
+    "postTitle": "Publica un avís",
+    "postText": "Afegeix una foto, l'últim lloc on l'has vista i alguns detalls. No trigaràs ni un minut.",
+    "notifyTitle": "Avisem el veïnat",
+    "notifyText": "Les persones dins del radi de cerca reben un avís a l'instant i el poden compartir.",
+    "sightingTitle": "Segueix els albiraments",
+    "sightingText": "Consulta cada albirament al mapa i parla de manera segura amb qui hagi vist la teva mascota.",
+    "reuniteTitle": "Retroba-t'hi",
+    "reuniteText": "Torna-la a casa, marca el cas com a resolt i inspira la comunitat."
+  },
+  "stories": {
+    "eyebrow": "Finals feliços",
+    "title": "Van tornar a casa",
+    "homeIn_one": "A casa en {{count}} dia",
+    "homeIn_other": "A casa en {{count}} dies",
+    "homeIn_many": "A casa en {{count}} dies",
+    "withPet": "amb {{name}}",
+    "canela-tetuan": "Havia perdut tota esperança després de dos dies. Un empleat d'una benzinera va reconèixer la Canela per un avís de RASTRO. Vaig plorar durant una hora.",
+    "pelusa-usera": "La Pelusa s'havia amagat a dues illes de cases durant tota l'estona. Una veïna que no coneixia la va veure al mapa i em va enviar una foto.",
+    "bruno-moncloa": "Sis veïns van avisar d'albiraments en una tarda. Vam seguir els punts del mapa i en Bruno ens esperava a prop del temple."
+  },
+  "finalCta": {
+    "title": "Sigues el veí que algú espera trobar",
+    "description": "Uneix-te a milers de persones a Madrid que estan pendents de les mascotes perdudes. És gratuït i funciona.",
+    "join": "Uneix-te a RASTRO gratis",
+    "explore": "Explora el mapa"
+  }
+}

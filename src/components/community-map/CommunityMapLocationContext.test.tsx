@@ -89,7 +89,7 @@ describe("CommunityMapLocationProvider", () => {
     await waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledOnce());
     act(() => geo.errorCallbacks[0]?.({ code: 1, message: "denied" } as GeolocationPositionError));
 
-    expect(screen.getByText(/permission was denied/i)).toBeInTheDocument();
+    expect(screen.getByText("permissionDenied")).toBeInTheDocument();
     expect(screen.getByText("No current location")).toBeInTheDocument();
   });
 });

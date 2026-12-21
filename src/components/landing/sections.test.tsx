@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as lostReports from "@/services/lostReports";
@@ -11,9 +11,14 @@ import {
   StatsBand,
   SuccessStories,
 } from "@/components/landing/sections";
+import { i18n } from "@/i18n";
 
 describe("homepage sections", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(async () => {
+    cleanup();
+    vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
+  });
 
   it("renders community statistics without an invented active-report count", () => {
     const { container } = render(<StatsBand />);
@@ -135,5 +140,26 @@ describe("homepage sections", () => {
       "href",
       "/map",
     );
+  });
+
+  it("localizes homepage statistics, how-to steps, stories and final actions in Catalan", async () => {
+    await i18n.changeLanguage("ca");
+    const { container } = render(
+      <MemoryRouter>
+        <StatsBand />
+        <HowItWorks />
+        <SuccessStories />
+        <FinalCta />
+      </MemoryRouter>,
+    );
+    const content = within(container);
+
+    expect(content.getByRole("region", { name: "Impacte comunitari" })).toBeInTheDocument();
+    expect(content.getByText("Mascotes retrobades")).toBeInTheDocument();
+    expect(content.getByRole("heading", { name: "Quatre passos senzills, una gran comunitat" })).toBeInTheDocument();
+    expect(content.getByText("Avisem el veïnat")).toBeInTheDocument();
+    expect(content.getByRole("heading", { name: "Van tornar a casa" })).toBeInTheDocument();
+    expect(content.getByRole("heading", { name: "Sigues el veí que algú espera trobar" })).toBeInTheDocument();
+    expect(content.getByRole("link", { name: "Uneix-te a RASTRO gratis" })).toHaveAttribute("href", "/register");
   });
 });

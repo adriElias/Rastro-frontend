@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { formatNumber } from "@/lib/formatters";
+import type { SupportedLanguage } from "@/i18n";
 
 function prefersReducedMotion() {
   return (
@@ -66,11 +68,13 @@ export function AnimatedCounter({
   duration = 1600,
   className,
   suffix = "",
+  locale = "en",
 }: {
   value: number;
   duration?: number;
   className?: string;
   suffix?: string;
+  locale?: SupportedLanguage;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [display, setDisplay] = useState(() => (shouldSkipMotion() ? value : 0));
@@ -102,7 +106,7 @@ export function AnimatedCounter({
 
   return (
     <span ref={ref} className={cn("tabular-nums", className)}>
-      {(shouldSkipMotion() ? value : display).toLocaleString("en-US")}
+      {formatNumber(shouldSkipMotion() ? value : display, locale)}
       {suffix}
     </span>
   );

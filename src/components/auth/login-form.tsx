@@ -7,13 +7,30 @@ import { Field } from "@/components/auth/field";
 import { action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { login, LoginApiError } from "@/services/auth/login";
+import { useTranslation } from "react-i18next";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+function getLoginErrorKey(error: unknown) {
+  if (!(error instanceof LoginApiError)) return "auth.login.errors.request";
+
+  switch (error.code) {
+    case "NETWORK_ERROR":
+      return "auth.login.errors.network";
+    case "INVALID_REQUEST":
+      return "auth.login.errors.INVALID_REQUEST";
+    case "AUTHENTICATION_FAILED":
+      return "auth.login.errors.AUTHENTICATION_FAILED";
+    case "REQUEST_FAILED":
+      return "auth.login.errors.request";
+  }
+}
 
 export function LoginForm() {
   const { setAccessToken } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,7 +55,7 @@ export function LoginForm() {
     const password = String(formData.get("password") ?? "");
 
     if (!EMAIL_PATTERN.test(email) || password.length === 0) {
-      setError("Please check your email and password.");
+      setError("auth.login.errors.invalid");
       return;
     }
 
@@ -57,15 +74,11 @@ export function LoginForm() {
           { replace: true },
         );
       } else {
-        setError("Unable to complete the login request.");
+        setError("auth.login.errors.request");
       }
     } catch (requestError) {
       if (!mountedRef.current) return;
-      setError(
-        requestError instanceof LoginApiError
-          ? requestError.message
-          : "Unable to complete the login request.",
-      );
+      setError(getLoginErrorKey(requestError));
     } finally {
       submittingRef.current = false;
       if (mountedRef.current) setIsSubmitting(false);
@@ -79,11 +92,11 @@ export function LoginForm() {
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
       <p className="text-sm font-extrabold uppercase tracking-widest text-primary">
-        Welcome back
+        {t("auth.login.eyebrow")}
       </p>
-      <h1 className="mt-2 text-4xl font-extrabold">Good to see you again</h1>
+      <h1 className="mt-2 text-4xl font-extrabold">{t("auth.login.title")}</h1>
       <p className="mt-3 text-muted-foreground">
-        Log in to follow your alerts and help pets near you.
+        {t("auth.login.description")}
       </p>
 
       <form
@@ -93,7 +106,7 @@ export function LoginForm() {
         className="mt-8 flex flex-col gap-5"
       >
         <Field
-          label="Email"
+          label={t("auth.login.email")}
           name="email"
           type="email"
           autoComplete="email"
@@ -102,7 +115,7 @@ export function LoginForm() {
           onChange={clearStatus}
         />
         <Field
-          label="Password"
+          label={t("auth.login.password")}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -111,7 +124,7 @@ export function LoginForm() {
           onChange={clearStatus}
           hint={
             <Link to="/login" className="text-sm font-bold text-primary hover:underline">
-              Forgot password?
+              {t("auth.login.forgotPassword")}
             </Link>
           }
         />
@@ -120,7 +133,7 @@ export function LoginForm() {
             role="alert"
             className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive"
           >
-            {error}
+            {t(error)}
           </p>
         ) : null}
         {status ? (
@@ -140,18 +153,18 @@ export function LoginForm() {
           {isSubmitting ? (
             <>
               <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-              Logging in…
+              {t("auth.login.submitting")}
             </>
           ) : (
-            "Log in"
+            t("auth.login.submit")
           )}
         </Button>
       </form>
 
       <p className="mt-8 text-center text-muted-foreground">
-        New to RASTRO?{" "}
+        {t("auth.login.newUser")}{" "}
         <Link to="/register" className="font-bold text-primary hover:underline">
-          Create a free account
+          {t("auth.login.createAccount")}
         </Link>
       </p>
     </div>

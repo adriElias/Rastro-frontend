@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { LostReportPage } from "@/pages/LostReportPage";
 import * as lostReports from "@/services/lostReports";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/LocationMapPicker", () => ({
   LocationMapPicker: ({
@@ -178,15 +179,39 @@ function dispatchSelection(input: HTMLInputElement, file: File) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   objectUrlMocks?.restore();
   objectUrlMocks = null;
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  await i18n.changeLanguage("en");
 });
 
 describe("LostReportPage", () => {
+  it("localizes CREATE LOST and retains the draft when the language changes", async () => {
+    await i18n.changeLanguage("es");
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Vamos a ayudarle a volver a casa." })).toBeInTheDocument();
+
+    const title = screen.getByRole("textbox", { name: "Título del aviso" });
+    fireEvent.change(title, { target: { value: "Luna, golden retriever" } });
+    await i18n.changeLanguage("ca");
+
+    expect(screen.getByRole("heading", { name: "Ajuda la teva mascota a tornar a casa." })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Títol de l'avís" })).toHaveValue("Luna, golden retriever");
+    expect(screen.getByRole("button", { name: "Crea l'avís" })).toBeInTheDocument();
+  });
+
+  it("shows translated LOST field validation in Spanish", async () => {
+    await i18n.changeLanguage("es");
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Crear aviso" }));
+
+    expect(await screen.findByText("Escribe el título del aviso")).toBeInTheDocument();
+    expect(screen.getByText("Indica la fecha en que se perdió tu mascota")).toBeInTheDocument();
+  });
+
   it("renders the report title without obsolete progress or filter UI", () => {
     const { container } = renderPage();
     const content = within(container);

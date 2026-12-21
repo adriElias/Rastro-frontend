@@ -48,15 +48,21 @@ import {
   LostReportUpdateError,
   updateLostReport,
 } from "@/services/lostReports";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/formatters";
+import type { SupportedLanguage } from "@/i18n";
+import { reportSubmissionErrorKey, translateReportFieldErrors, translateReportMessage, type ReportSubmissionMessage } from "@/components/reports/reportTranslations";
 
 const animalTypes = [
-  { value: "DOG", label: "Dog", Icon: Dog },
-  { value: "CAT", label: "Cat", Icon: Cat },
-  { value: "BIRD", label: "Bird", Icon: Bird },
-  { value: "OTHER", label: "Other", Icon: Rabbit },
+  { value: "DOG", key: "animals.DOG", Icon: Dog },
+  { value: "CAT", key: "animals.CAT", Icon: Cat },
+  { value: "BIRD", key: "animals.BIRD", Icon: Bird },
+  { value: "OTHER", key: "animals.OTHER", Icon: Rabbit },
 ] as const;
 
 export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }) {
+  const { t, i18n } = useTranslation("reports");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   const navigate = useNavigate();
   const { id = "" } = useParams();
   const authSession = useAuth();
@@ -82,7 +88,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   const [validatedFields, setValidatedFields] = useState<Partial<Record<LostReportFormField, true>>>({});
   const requestInFlightRef = useRef(false);
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "success" | "uncertain">("idle");
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<ReportSubmissionMessage | null>(null);
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
   const [editLoadResult, setEditLoadResult] = useState<{
     key: string;
@@ -125,7 +131,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   const validationErrors: Partial<Record<LostReportFormField, string>> =
     validationResult.valid === false ? validationResult.errors : {};
   const getVisibleError = (field: LostReportFormField) =>
-    validatedFields[field] ? validationErrors[field] : undefined;
+    validatedFields[field] && validationErrors[field] ? translateReportMessage(validationErrors[field]!, t) : undefined;
   const editRequestKey = `${id}:${hasAccessToken}`;
 
   useEffect(() => {
@@ -186,15 +192,15 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
     if (requestInFlightRef.current || submissionStatus !== "idle") return;
     markValidated("animalType", "title", "description", "approxAge", "ageUnit", "lostDate", "lostTime", "location", "searchRadiusKm");
     if ((isEdit && imageSelection.candidate) || (!isEdit && creationPhotoPending)) {
-      setSubmissionError("Wait for the selected photo preview to finish before submitting.");
+      setSubmissionError({ key: "forms.errors.photoPending", fieldErrors: [] });
       return;
     }
     if (isEdit && photoAction === "REPLACE" && !imageSelection.accepted) {
-      setSubmissionError("Choose a valid replacement photograph before saving.");
+      setSubmissionError({ key: "forms.errors.replacementRequired", fieldErrors: [] });
       return;
     }
     if (!validationResult.valid) {
-      setSubmissionError("Review the highlighted fields before submitting your report.");
+      setSubmissionError({ key: "forms.errors.reviewFields", fieldErrors: [] });
       return;
     }
 
@@ -235,24 +241,28 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
     } catch (error) {
       if (isEdit) {
         setSubmissionStatus(error instanceof LostReportUpdateError && error.kind === "uncertain" ? "uncertain" : "idle");
-        const message = error instanceof LostReportUpdateError
-          ? error.fieldErrors.length > 0
-            ? `${error.message} ${error.fieldErrors.map(({ field, message: detail }) => `${field}: ${detail}`).join("; ")}`
-            : error.message
-          : "The report could not be updated. Check your connection and try again.";
-        setSubmissionError(message);
+        setSubmissionError({
+          key: error instanceof LostReportUpdateError
+            ? reportSubmissionErrorKey(error.code, error.kind, "update", error.message)
+            : "forms.errors.updateFailed",
+          fieldErrors: error instanceof LostReportUpdateError ? error.fieldErrors : [],
+        });
       } else if (error instanceof LostReportCreationError && error.kind === "uncertain") {
         setCreationPhoto(null);
         resetPhotoEdit();
         setSubmissionStatus("uncertain");
-        setSubmissionError(error.message);
+        setSubmissionError({
+          key: reportSubmissionErrorKey(error.code, error.kind, "create", error.message),
+          fieldErrors: error.fieldErrors,
+        });
       } else {
         setSubmissionStatus("idle");
-        const message = error instanceof Error ? error.message : "The report could not be created. Please try again.";
-        const fieldErrors = error instanceof LostReportCreationError
-          ? error.fieldErrors.map(({ field, message: detail }) => `${field}: ${detail}`).join("; ")
-          : "";
-        setSubmissionError(fieldErrors ? `${message} ${fieldErrors}` : message);
+        setSubmissionError({
+          key: error instanceof LostReportCreationError
+            ? reportSubmissionErrorKey(error.code, error.kind, "create", error.message)
+            : "forms.errors.createFailed",
+          fieldErrors: error instanceof LostReportCreationError ? error.fieldErrors : [],
+        });
       }
     } finally {
       requestInFlightRef.current = false;
@@ -280,25 +290,25 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = isEdit ? "Edit lost animal report · RASTRO" : "Report a lost pet · RASTRO";
+    document.title = `${t(isEdit ? "forms.lost.editTitle" : "forms.lost.createEyebrow")} · RASTRO`;
     return () => { document.title = previousTitle; };
-  }, [isEdit]);
+  }, [isEdit, t]);
 
   if (isEdit && (editLoadResult?.key !== editRequestKey || editLoadResult.authSession !== authSession)) {
-    return <PageContainer className="max-w-3xl py-16"><p role="status">Loading report for editing…</p></PageContainer>;
+    return <PageContainer className="max-w-3xl py-16"><p role="status">{t("forms.edit.loading")}</p></PageContainer>;
   }
   if (isEdit && editLoadResult.status !== "ready") {
     const reportUnavailable = editLoadResult.status === "notFound";
     return (
       <PageContainer className="max-w-3xl py-16">
         <section className={cn(card, "p-6")} role={reportUnavailable ? "status" : "alert"}>
-          <h1 className="text-2xl font-extrabold">{reportUnavailable ? "Report unavailable" : "Report could not be loaded"}</h1>
+          <h1 className="text-2xl font-extrabold">{t(reportUnavailable ? "forms.edit.unavailable" : "forms.edit.loadError")}</h1>
           <p className="mt-3 text-muted-foreground">
             {reportUnavailable
-              ? "This report does not exist, is no longer active, or is not yours to edit."
-              : "Check your connection and try again."}
+              ? t("forms.edit.notAvailable")
+              : t("forms.edit.connectionError")}
           </p>
-          <Link className="mt-5 inline-flex font-bold text-primary underline" to={`/pets/${id}`}>Return to report</Link>
+          <Link className="mt-5 inline-flex font-bold text-primary underline" to={`/pets/${id}`}>{t("forms.edit.returnToReport")}</Link>
         </section>
       </PageContainer>
     );
@@ -320,26 +330,27 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
     >
       {isEdit ? (
         <header className="mb-7">
-          <Link to={`/pets/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">Cancel and return to report</Link>
-          <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">Manage your report</p>
-          <h1 className="mt-2 text-4xl font-extrabold leading-tight">Edit lost animal report</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Update the report details. The existing photograph will stay unchanged.</p>
+          <Link to={`/pets/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">{t("forms.lost.cancelAndReturn")}</Link>
+          <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">{t("forms.lost.editEyebrow")}</p>
+          <h1 className="mt-2 text-4xl font-extrabold leading-tight">{t("forms.lost.editTitle")}</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">{t("forms.lost.editDescription")}</p>
+          {editBaseline ? <p className="mt-2 text-xs text-muted-foreground">{t("forms.edit.lostDateConstraint", { date: formatDate(editBaseline.createdAt, locale, { dateStyle: "short", timeStyle: "short" }) })}</p> : null}
         </header>
       ) : (
       <>
       <header className="mb-7">
         <BackToReportTypesLink />
         <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
-          Report a lost pet
+          {t("forms.lost.createEyebrow")}
         </p>
       </header>
 
       <section className="mb-5">
         <h1 className="max-w-xl text-4xl font-extrabold leading-[1.05] sm:text-5xl">
-          Let&apos;s bring them <span className="relative text-primary">back home<span className="absolute -bottom-1 left-0 right-1 h-1 rounded-full bg-secondary" /></span>.
+          {t("forms.lost.createLead")} <span className="relative text-primary">{t("forms.lost.createHighlight")}<span className="absolute -bottom-1 left-0 right-1 h-1 rounded-full bg-secondary" /></span>.
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Take a deep breath, you&apos;re not alone. Tell us a little about your pet and thousands of neighbours will start looking.
+          {t("forms.lost.createDescription")}
         </p>
       </section>
 
@@ -348,39 +359,39 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
 
       <ReportHeroImage
         src="/images/lost-report-hero.png"
-        alt="Illustration of a person on their phone thinking of their golden retriever, with a path leading home"
-        status="Last update · just now"
-        captionTitle="87% found"
-        captionDescription="within the first week"
+        alt={t("forms.lost.heroAlt")}
+        status={t("forms.lost.heroStatus")}
+        captionTitle={t("forms.lost.heroCaptionTitle")}
+        captionDescription={t("forms.lost.heroCaptionDescription")}
       />
 
       {submissionStatus === "success" ? (
         <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="status" aria-live="polite">
-          <h2 className="text-2xl font-extrabold">Your report was created</h2>
-          <p className="mt-2 text-muted-foreground">Your lost pet report is now available to the community.</p>
+          <h2 className="text-2xl font-extrabold">{t("forms.lost.successTitle")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("forms.lost.successDescription")}</p>
           <button type="button" onClick={startNewReport} className="mt-5 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">
-            Create another report
+            {t("forms.lost.createAnother")}
           </button>
           <button type="button" onClick={() => navigate("/report")} className="ml-2 mt-5 rounded-full border border-border px-6 py-3 font-bold">
-            Return to reports
+            {t("forms.lost.returnToReports")}
           </button>
         </section>
       ) : submissionStatus === "uncertain" ? (
         <section className={cn(card, "mt-5 p-6 text-center sm:p-8")} role="alert">
-          <h2 className="text-2xl font-extrabold">{isEdit ? "Update could not be confirmed" : "Creation could not be confirmed"}</h2>
-          <p className="mt-2 text-muted-foreground">{submissionError}</p>
+          <h2 className="text-2xl font-extrabold">{t(isEdit ? "forms.lost.updateUncertain" : "forms.lost.creationUncertain")}</h2>
+          <p className="mt-2 text-muted-foreground">{submissionError ? <>{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</> : ""}</p>
           <button type="button" onClick={() => navigate(isEdit ? `/pets/${id}` : "/report")} className="mt-5 rounded-full border border-border px-6 py-3 font-bold">
-            {isEdit ? "Return to report" : "Return to reports"}
+            {isEdit ? t("forms.lost.returnToReport") : t("forms.lost.returnToReports")}
           </button>
         </section>
       ) : (
       <form onSubmit={handleSubmit} noValidate aria-busy={submissionStatus === "submitting"} className="flex flex-col">
-      {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
+      {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</p> : null}
       <fieldset disabled={submissionStatus === "submitting"} className="contents">
       <section className={isEdit ? cn(card, "mt-5 p-5 sm:p-7") : "contents"} aria-labelledby="photos-title">
         {isEdit ? (
           <>
-            <CardHeading Icon={Camera} title="Report photograph" subtitle="Keep, replace or remove the current photograph." optional />
+            <CardHeading Icon={Camera} title={t("forms.lost.photoTitle")} subtitle={t("forms.lost.photoSubtitle")} optionalLabel={t("forms.common.optional")} />
             {existingPhotoUrl || imageSelection.accepted || imageSelection.candidate ? (
               <div className="relative mt-5 h-56 w-full overflow-hidden rounded-2xl bg-card">
                 {existingPhotoUrl && photoAction !== "REPLACE" ? (
@@ -388,7 +399,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                     key={`${id}:${existingPhotoUrl}`}
                     resetKey={id ?? "lost-report"}
                     src={existingPhotoUrl}
-                    alt="Existing lost report photograph"
+                    alt={t("forms.lost.existingPhotoAlt")}
                     className={cn(photoAction === "REMOVE" && "opacity-35")}
                     backgroundClassName={photoAction === "REMOVE" ? "opacity-35" : undefined}
                   />
@@ -398,7 +409,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                     key={imageSelection.accepted.id}
                     resetKey={id ?? "lost-report"}
                     src={imageSelection.accepted.objectUrl}
-                    alt={`Selected replacement photo: ${imageSelection.accepted.file.name}`}
+                    alt={t("forms.photo.selectedReplacement", { name: imageSelection.accepted.file.name })}
                   />
                 ) : null}
                 {imageSelection.candidate ? (
@@ -412,43 +423,43 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                   />
                 ) : null}
                 {photoAction === "REMOVE" ? (
-                  <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 p-2 text-center text-sm font-bold">This photograph will be removed when you save.</span>
+                  <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 p-2 text-center text-sm font-bold">{t("forms.lost.removeOnSave")}</span>
                 ) : null}
               </div>
             ) : (
-              <p className="mt-5 rounded-2xl bg-accent p-5 text-sm text-muted-foreground">No photograph is currently attached to this report.</p>
+              <p className="mt-5 rounded-2xl bg-accent p-5 text-sm text-muted-foreground">{t("forms.lost.noPhoto")}</p>
             )}
             <input
               ref={imageInputRef}
               id="lost-report-photo"
               type="file"
               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              aria-label={existingPhotoUrl ? "Choose replacement photo" : "Add photo"}
+              aria-label={existingPhotoUrl ? t("forms.lost.chooseReplacement") : t("forms.lost.addPhoto")}
               aria-invalid={imageSelection.feedback ? true : undefined}
               onChange={handleImageSelection}
               className="peer sr-only"
             />
             <div className="mt-4 flex flex-wrap gap-2">
               <label htmlFor="lost-report-photo" className="cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
-                {existingPhotoUrl ? "Choose replacement photo" : "Add photo"}
+                {existingPhotoUrl ? t("forms.lost.chooseReplacement") : t("forms.lost.addPhoto")}
               </label>
               {imageSelection.candidate ? (
-                <button type="button" onClick={cancelImageReplacement} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Cancel photo preview</button>
+                <button type="button" onClick={cancelImageReplacement} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">{t("forms.photo.cancelReplacement")}</button>
               ) : null}
               {existingPhotoUrl && photoAction !== "REMOVE" ? (
-                <button type="button" onClick={() => stageEditPhotoAction("REMOVE")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Remove photo</button>
+                <button type="button" onClick={() => stageEditPhotoAction("REMOVE")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">{t("forms.lost.removePhoto")}</button>
               ) : null}
               {existingPhotoUrl && photoAction === "REMOVE" ? (
-                <button type="button" onClick={() => stageEditPhotoAction("KEEP")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">Keep existing photo</button>
+                <button type="button" onClick={() => stageEditPhotoAction("KEEP")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">{t("forms.lost.keepPhoto")}</button>
               ) : null}
               {photoAction === "REPLACE" ? (
                 <button type="button" onClick={() => stageEditPhotoAction("KEEP")} className="rounded-full px-3 py-2 text-sm font-bold text-primary underline underline-offset-2">
-                  {existingPhotoUrl ? "Use original photo" : "Remove selected photo"}
+                  {existingPhotoUrl ? t("forms.lost.useOriginal") : t("forms.lost.removeSelected")}
                 </button>
               ) : null}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG or WebP · Max. 5 MiB.</p>
-            {imageSelection.feedback ? <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{imageSelection.feedback}</p> : null}
+            <p className="mt-2 text-xs text-muted-foreground">{t("forms.photo.help")}.</p>
+            {imageSelection.feedback ? <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{translateReportMessage(imageSelection.feedback, t)}</p> : null}
           </>
         ) : (
           <ReportPhotoField value={creationPhoto} onFileChange={setCreationPhoto} onPendingChange={setCreationPhotoPending} />
@@ -456,16 +467,16 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       </section>
 
       <section className={cn(card, "mt-4 p-5 sm:p-7")} aria-labelledby="details-title">
-        <CardHeading Icon={PawPrint} title="About your pet" subtitle="The more details, the faster they&apos;re spotted." tint="yellow" />
+        <CardHeading Icon={PawPrint} title={t("forms.lost.detailsTitle")} subtitle={t("forms.lost.detailsSubtitle")} tint="yellow" />
         <fieldset
           className="mt-6"
           aria-invalid={animalTypeError ? true : undefined}
           aria-describedby={animalTypeError ? "animal-type-error" : undefined}
         >
-          <legend className="mb-2 text-sm font-bold">Animal type</legend>
+          <legend className="mb-2 text-sm font-bold">{t("forms.common.animalType")}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {animalTypes.map(({ value, label, Icon }) => (
-              <label key={label} className="group cursor-pointer">
+            {animalTypes.map(({ value, key, Icon }) => (
+              <label key={value} className="group cursor-pointer">
                 <input
                   className="peer sr-only"
                   type="radio"
@@ -482,7 +493,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                   <span className="flex size-10 items-center justify-center rounded-full bg-accent text-muted-foreground transition group-has-[:checked]:bg-primary group-has-[:checked]:text-primary-foreground">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  {label}
+                  {t(key)}
                 </span>
               </label>
             ))}
@@ -495,7 +506,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         </fieldset>
 
         <div className="mt-5">
-          <Label htmlFor="report-title" className="text-sm font-bold">Report title</Label>
+          <Label htmlFor="report-title" className="text-sm font-bold">{t("forms.common.reportTitle")}</Label>
           <Input
             id="report-title"
             name="title"
@@ -506,19 +517,19 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
             onChange={(event) => setTitle(event.target.value)}
             onBlur={() => markValidated("title")}
             className="mt-2 h-13 rounded-full border-border px-5"
-            placeholder="e.g. Luna, golden retriever with a red collar"
+            placeholder={t("forms.lost.titlePlaceholder")}
           />
           <div id="title-hint" className="mt-2 flex justify-between px-1 text-xs text-muted-foreground">
-            <span>Include name, breed or a key feature</span>
+            <span>{t("forms.lost.titleHint")}</span>
             <span>{title.trim().length}/150</span>
           </div>
           {titleError ? <p id="title-error" className="mt-2 text-sm font-semibold text-destructive">{titleError}</p> : null}
         </div>
 
         <div className="mt-5">
-          <Label htmlFor="approx-age" className="text-sm font-bold">Approximate age <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <Label htmlFor="approx-age" className="text-sm font-bold">{t("forms.common.ageOptional")} <span className="font-normal text-muted-foreground">{t("forms.common.optional")}</span></Label>
           <p id="age-help" className="mt-1 text-xs text-muted-foreground">
-            Leave blank if unknown. Enter a whole number.
+            {t("forms.common.ageHelp")}
           </p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <div>
@@ -533,12 +544,12 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                 onChange={(event) => setApproxAge(event.target.value)}
                 onBlur={() => markValidated("approxAge", "ageUnit")}
                 className="h-13 rounded-full border-border px-5"
-                placeholder="Age"
+                placeholder={t("forms.common.agePlaceholder")}
               />
               {approxAgeError ? <p id="age-error" className="mt-2 text-sm font-semibold text-destructive">{approxAgeError}</p> : null}
             </div>
             <div>
-              <Label htmlFor="age-unit" className="sr-only">Age unit</Label>
+              <Label htmlFor="age-unit" className="sr-only">{t("forms.common.ageUnit")}</Label>
               <div className="relative">
                 <select
                   id="age-unit"
@@ -556,9 +567,9 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
                   onBlur={() => markValidated("approxAge", "ageUnit")}
                   className="h-13 w-full appearance-none rounded-full border border-border bg-card px-5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/15 aria-[invalid=true]:border-destructive"
                 >
-                  <option value="">Select a unit</option>
-                  <option value="MONTHS">Months</option>
-                  <option value="YEARS">Years</option>
+                  <option value="">{t("forms.common.selectUnit")}</option>
+                  <option value="MONTHS">{t("forms.common.months")}</option>
+                  <option value="YEARS">{t("forms.common.years")}</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               </div>
@@ -568,7 +579,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
         </div>
 
         <div className="mt-5">
-          <Label htmlFor="description" className="text-sm font-bold">Description</Label>
+          <Label htmlFor="description" className="text-sm font-bold">{t("forms.common.description")}</Label>
           <textarea
             id="description"
             name="description"
@@ -579,26 +590,26 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
             onChange={(event) => setDescription(event.target.value)}
             onBlur={() => markValidated("description")}
             className="mt-2 min-h-32 w-full resize-y rounded-3xl border border-border bg-card px-5 py-4 text-sm outline-none placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-ring/15 aria-[invalid=true]:border-destructive"
-            placeholder="Colour, markings, collar, personality... Is she shy with strangers? Does he come to a whistle?"
+            placeholder={t("forms.lost.descriptionPlaceholder")}
           />
           <div id="description-hint" className="mt-2 flex justify-between px-1 text-xs text-muted-foreground">
-            <span>Kind details help people approach safely</span>
+            <span>{t("forms.lost.descriptionHint")}</span>
             <span>{description.length} characters</span>
           </div>
           {descriptionError ? <p id="description-error" className="mt-2 text-sm font-semibold text-destructive">{descriptionError}</p> : null}
         </div>
 
-        <aside className="mt-5 flex gap-3 rounded-3xl bg-success/10 p-4" aria-label="Community tip">
+        <aside className="mt-5 flex gap-3 rounded-3xl bg-success/10 p-4" aria-label={t("forms.lost.communityTipLabel")}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-success"><Sparkles className="size-4" aria-hidden="true" /></span>
-          <p className="text-sm leading-relaxed text-muted-foreground"><strong className="block font-heading text-foreground">A little tip from the community</strong>Mention how your pet reacts to strangers. It helps neighbours know whether to approach or simply share a sighting.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground"><strong className="block font-heading text-foreground">{t("forms.lost.communityTipTitle")}</strong>{t("forms.lost.communityTipText")}</p>
         </aside>
       </section>
 
       <section className={cn(card, "mt-4 p-5 sm:p-7")} aria-labelledby="when-title">
-        <CardHeading Icon={MapPin} title="When and where" subtitle="Where you last saw them sets the alert area." tint="blue" />
+        <CardHeading Icon={MapPin} title={t("forms.lost.whenTitle")} subtitle={t("forms.lost.whenSubtitle")} tint="blue" />
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <div>
-            <Label htmlFor="lost-date" className="text-sm font-bold">Date lost</Label>
+            <Label htmlFor="lost-date" className="text-sm font-bold">{t("forms.lost.dateLost")}</Label>
             <div className="relative mt-2">
               <CalendarDays className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
@@ -617,7 +628,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
             {lostDateError ? <p id="lost-date-error" className="mt-2 text-sm font-semibold text-destructive">{lostDateError}</p> : null}
           </div>
           <div>
-            <Label htmlFor="lost-time" className="text-sm font-bold">Approx. time</Label>
+            <Label htmlFor="lost-time" className="text-sm font-bold">{t("forms.lost.approxTime")}</Label>
             <div className="relative mt-2">
               <Clock3 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
@@ -637,7 +648,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
           </div>
         </div>
         <p id="lost-date-help" className="mt-2 text-xs text-muted-foreground">
-          Time may be approximate. Both date and time are required and cannot be in the future.
+          {t("forms.common.lostDateHelp")}
         </p>
         <fieldset
           className="mt-6"
@@ -662,7 +673,7 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
               onRequest={currentLocation.requestCurrentLocation}
             />
           ) : null}
-          <p id="location-help" className="mt-2 text-xs text-muted-foreground">Only an approximate area is shown publicly</p>
+          <p id="location-help" className="mt-2 text-xs text-muted-foreground">{t("forms.common.locationApproximate")}</p>
           {locationError ? <p id="location-error" className="mt-2 text-sm font-semibold text-destructive">{locationError}</p> : null}
         </fieldset>
         <SearchRadiusSelector
@@ -680,23 +691,23 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
       </fieldset>
       <div
         role="group"
-        aria-label="Report actions"
+        aria-label={t("forms.common.reportActions")}
         className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0"
       >
         <div className="mx-auto flex max-w-3xl gap-2">
           {isEdit ? (
-            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate(`/pets/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
+            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate(`/pets/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">{t("forms.common.cancel")}</button>
           ) : (
-            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate("/report")} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
+            <button type="button" disabled={submissionStatus === "submitting"} onClick={() => navigate("/report")} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">{t("forms.common.cancel")}</button>
           )}
           <button type="submit" disabled={submissionStatus !== "idle" || Boolean(isEdit ? imageSelection.candidate : creationPhotoPending)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">
             {submissionStatus === "submitting"
-              ? isEdit ? "Saving changes…" : "Creating report…"
-              : isEdit ? "Save changes" : "Create report"}
+              ? isEdit ? t("forms.common.saving") : t("forms.common.creating")
+              : isEdit ? t("forms.common.save") : t("forms.common.create")}
           </button>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          {isEdit ? "Your contact details stay hidden unless you allow signed-in visitors to view your phone number." : "Your contact details stay private until you choose to share them"}
+          {isEdit ? t("forms.common.contactHidden") : t("forms.common.contactPrivate")}
         </p>
       </div>
       </form>
@@ -705,13 +716,13 @@ export function LostReportPage({ mode = "create" }: { mode?: "create" | "edit" }
   );
 }
 
-function CardHeading({ Icon, title, subtitle, optional, tint = "coral" }: { Icon: typeof Camera; title: string; subtitle: string; optional?: boolean; tint?: "coral" | "yellow" | "blue" }) {
+function CardHeading({ Icon, title, subtitle, optionalLabel, tint = "coral" }: { Icon: typeof Camera; title: string; subtitle: string; optionalLabel?: string; tint?: "coral" | "yellow" | "blue" }) {
   return (
     <div className="flex items-center gap-3">
       <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", tint === "yellow" && "bg-secondary/25 text-secondary-foreground", tint === "blue" && "bg-info/10 text-info", tint === "coral" && "bg-primary/10 text-primary")}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
-      <div><h2 className="text-xl font-bold">{title} {optional ? <span className="text-sm font-normal text-muted-foreground">(optional)</span> : null}</h2><p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p></div>
+      <div><h2 className="text-xl font-bold">{title} {optionalLabel ? <span className="text-sm font-normal text-muted-foreground">{optionalLabel}</span> : null}</h2><p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p></div>
     </div>
   );
 }

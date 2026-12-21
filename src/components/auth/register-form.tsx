@@ -20,14 +20,9 @@ import {
   RegisterApiError,
   type RegisterRequest,
 } from "@/services/auth/register";
+import { useTranslation } from "react-i18next";
 
 const EMAIL_PATTERN = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+\.[A-Za-z0-9-]+$/;
-const INVALID_REQUEST_MESSAGE = "The registration request is invalid.";
-const EMAIL_ALREADY_REGISTERED_MESSAGE = "Email already registered.";
-const EMAIL_FIELD_ALERT_MESSAGE = "Please check the email field.";
-const NETWORK_ERROR_MESSAGE =
-  "Unable to connect to RASTRO. Please check your connection and try again.";
-const REQUEST_FAILED_MESSAGE = "Unable to complete the registration request.";
 const FIELD_ORDER = [
   "name",
   "lastName",
@@ -54,54 +49,52 @@ function validate(values: RegisterFormValues): FieldErrors {
   const lastName = values.lastName.trim();
   const email = values.email.trim();
 
-  const nameError = validateProfileName(name, "Name");
-  const lastNameError = validateProfileName(lastName, "Last name");
-  if (nameError) errors.name = nameError;
-  if (lastNameError) errors.lastName = lastNameError;
+  if (validateProfileName(name, "Name")) errors.name = "auth.register.validation.nameLength";
+  if (validateProfileName(lastName, "Last name")) errors.lastName = "auth.register.validation.nameLength";
   if (email.length > 150) {
-    errors.email = "Email must contain at most 150 characters.";
+    errors.email = "auth.register.validation.emailLength";
   } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = "Enter a valid email address.";
+    errors.email = "auth.register.validation.emailInvalid";
   }
-  const phoneNumberError = validateProfilePhoneNumber(values.phoneNumber);
-  if (phoneNumberError) errors.phoneNumber = phoneNumberError;
+  if (validateProfilePhoneNumber(values.phoneNumber)) errors.phoneNumber = "auth.register.validation.phoneLength";
 
   const password = values.password;
   if (password.length < 5) {
-    errors.password = "Password must contain at least 5 characters.";
+    errors.password = "auth.register.validation.passwordLength";
   } else if (!/[A-Za-z]/.test(password)) {
-    errors.password = "Password must contain at least one ASCII letter.";
+    errors.password = "auth.register.validation.passwordLetter";
   } else if (!/[0-9]/.test(password)) {
-    errors.password = "Password must contain at least one ASCII digit.";
+    errors.password = "auth.register.validation.passwordDigit";
   } else if (new TextEncoder().encode(password).length > 72) {
-    errors.password = "Password must contain at most 72 UTF-8 bytes.";
+    errors.password = "auth.register.validation.passwordBytes";
   }
 
   if (values.confirmPassword.length === 0) {
-    errors.confirmPassword = "Please confirm your password.";
+    errors.confirmPassword = "auth.register.validation.confirmPassword";
   } else if (values.confirmPassword !== password) {
-    errors.confirmPassword = "Passwords do not match.";
+    errors.confirmPassword = "auth.register.validation.passwordMismatch";
   }
 
   return errors;
 }
 
 function submissionErrorMessage(error: unknown) {
-  if (!(error instanceof RegisterApiError)) return REQUEST_FAILED_MESSAGE;
+  if (!(error instanceof RegisterApiError)) return "auth.register.errors.request";
 
   switch (error.code) {
     case "INVALID_REQUEST":
-      return INVALID_REQUEST_MESSAGE;
+      return "auth.register.errors.invalid";
     case "EMAIL_ALREADY_REGISTERED":
-      return EMAIL_ALREADY_REGISTERED_MESSAGE;
+      return "auth.register.errors.duplicate";
     case "NETWORK_ERROR":
-      return NETWORK_ERROR_MESSAGE;
+      return "auth.register.errors.network";
     case "REQUEST_FAILED":
-      return REQUEST_FAILED_MESSAGE;
+      return "auth.register.errors.request";
   }
 }
 
 export function RegisterForm() {
+  const { t } = useTranslation();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [requestError, setRequestError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -204,10 +197,10 @@ export function RegisterForm() {
 
         duplicateEmailRef.current = request.email;
         pendingFocusRef.current = "email";
-        setRequestError(EMAIL_FIELD_ALERT_MESSAGE);
+        setRequestError("auth.register.errors.emailAlert");
         setErrors((current) => ({
           ...current,
-          email: EMAIL_ALREADY_REGISTERED_MESSAGE,
+          email: "auth.register.errors.duplicate",
         }));
       } else {
         setRequestError(message);
@@ -227,11 +220,11 @@ export function RegisterForm() {
         className="animate-in fade-in slide-in-from-bottom-4 rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-soft)] duration-500"
       >
         <h1 className="font-heading text-4xl font-extrabold">
-          Account created successfully.
+          {t("auth.register.success")}
         </h1>
-        <p className="mt-3 text-muted-foreground">Log in to continue.</p>
+        <p className="mt-3 text-muted-foreground">{t("auth.register.successDescription")}</p>
         <Link to="/login" className={cn(action({ size: "lg" }), "mt-6")}>
-          Log in
+          {t("auth.register.login")}
         </Link>
       </div>
     );
@@ -240,11 +233,11 @@ export function RegisterForm() {
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
       <p className="text-sm font-extrabold uppercase tracking-widest text-primary">
-        Join the community
+        {t("auth.register.eyebrow")}
       </p>
-      <h1 className="mt-2 text-4xl font-extrabold">Become someone's hero</h1>
+      <h1 className="mt-2 text-4xl font-extrabold">{t("auth.register.title")}</h1>
       <p className="mt-3 text-muted-foreground">
-        It's free. Get alerts about pets near you and help bring them home.
+        {t("auth.register.description")}
       </p>
 
       <form
@@ -255,65 +248,65 @@ export function RegisterForm() {
         className="mt-8 grid gap-5 sm:grid-cols-2"
       >
         <Field
-          label="Name"
+          label={t("auth.register.name")}
           name="name"
           autoComplete="given-name"
           placeholder="Lucia"
           required
-          error={errors.name}
+          error={errors.name ? t(errors.name, { field: t("auth.register.name") }) : undefined}
           onChange={(event) => handleFieldChange("name", event)}
         />
         <Field
-          label="Last name"
+          label={t("auth.register.lastName")}
           name="lastName"
           autoComplete="family-name"
           placeholder="Fernandez"
           required
-          error={errors.lastName}
+          error={errors.lastName ? t(errors.lastName, { field: t("auth.register.lastName") }) : undefined}
           onChange={(event) => handleFieldChange("lastName", event)}
         />
         <Field
           className="sm:col-span-2"
-          label="Email"
+          label={t("auth.register.email")}
           name="email"
           type="text"
           inputMode="email"
           autoComplete="email"
           placeholder="you@example.com"
           required
-          error={errors.email}
+          error={errors.email ? t(errors.email) : undefined}
           onChange={(event) => handleFieldChange("email", event)}
         />
         <Field
           className="sm:col-span-2"
-          label="Phone number (optional)"
+          label={t("auth.register.phone")}
           name="phoneNumber"
           type="tel"
           autoComplete="tel"
           placeholder="+34 612 345 678"
-          error={errors.phoneNumber}
+          error={errors.phoneNumber ? t(errors.phoneNumber) : undefined}
           onChange={(event) => handleFieldChange("phoneNumber", event)}
         />
         <Field
           className="sm:col-span-2"
-          label="Password"
+          label={t("auth.register.password")}
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="At least 5 characters"
+          placeholder={t("auth.register.passwordHint")}
           required
-          error={errors.password}
+          error={errors.password ? t(errors.password) : undefined}
           onChange={(event) => handleFieldChange("password", event)}
         />
         <Field
           className="sm:col-span-2"
-          label="Confirm password"
+          label={t("auth.register.confirmPassword")}
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
-          placeholder="Repeat your password"
+          placeholder={t("auth.register.repeatPassword")}
           required
-          error={errors.confirmPassword}
+          error={errors.confirmPassword ? t(errors.confirmPassword) : undefined}
           onChange={(event) => handleFieldChange("confirmPassword", event)}
         />
         {requestError ? (
@@ -321,7 +314,7 @@ export function RegisterForm() {
             role="alert"
             className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive sm:col-span-2"
           >
-            {requestError}
+            {t(requestError)}
           </p>
         ) : null}
         <Button
@@ -333,18 +326,18 @@ export function RegisterForm() {
           {isSubmitting ? (
             <>
               <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-              Creating your account…
+              {t("auth.register.submitting")}
             </>
           ) : (
-            "Create account"
+            t("auth.register.submit")
           )}
         </Button>
       </form>
 
       <p className="mt-8 text-center text-muted-foreground">
-        Already a member?{" "}
+        {t("auth.register.existingUser")}{" "}
         <Link to="/login" className="font-bold text-primary hover:underline">
-          Log in
+          {t("auth.register.login")}
         </Link>
       </p>
     </div>

@@ -1,4 +1,5 @@
 // Static homepage fixtures. Keep these separate from future API-backed services.
+import type { SupportedLanguage } from "@/i18n";
 export type PetStatus = "lost" | "found" | "reunited";
 export type Species = "dog" | "cat" | "bird" | "other";
 
@@ -387,11 +388,11 @@ export const successStories = [
   },
 ];
 
-export function relativeTime(iso: string) {
+export function relativeTime(iso: string, locale: SupportedLanguage = "en") {
   const referenceTime = new Date("2026-10-21T12:00:00+02:00");
   const diffMs = new Date(iso).getTime() - referenceTime.getTime();
   const minutes = Math.round(diffMs / 60000);
-  const relativeFormat = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const relativeFormat = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
   if (Math.abs(minutes) < 60) return relativeFormat.format(minutes, "minute");
   const hours = Math.round(minutes / 60);

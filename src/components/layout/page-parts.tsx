@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { action, card } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export function PageContainer({
   children,
@@ -55,18 +56,20 @@ export function PageHeader({
 export function SectionTitle({
   title,
   href,
-  linkLabel = "See all",
+  linkLabel,
 }: {
   title: string;
   href?: string;
   linkLabel?: string;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="mb-5 flex items-center justify-between gap-4">
       <h2 className="text-2xl font-extrabold">{title}</h2>
       {href ? (
         <Link to={href} className="text-sm font-bold text-primary hover:underline">
-          {linkLabel}
+          {linkLabel ?? t("shared.seeAll")}
         </Link>
       ) : null}
     </div>

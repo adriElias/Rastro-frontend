@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/auth/AuthContext";
 import { FoundReportPage } from "@/pages/FoundReportPage";
 import * as foundReports from "@/services/foundReports";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/LocationMapPicker", () => ({
   LocationMapPicker: ({
@@ -63,9 +64,32 @@ function yesterdayLocalDate() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(async () => { cleanup(); vi.restoreAllMocks(); await i18n.changeLanguage("en"); });
 
 describe("FoundReportPage", () => {
+  it("localizes CREATE FOUND and retains entered text when the language changes", async () => {
+    await i18n.changeLanguage("ca");
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Avisa d'una mascota trobada" })).toBeInTheDocument();
+    const title = screen.getByRole("textbox", { name: "Títol de l'avís" });
+    fireEvent.change(title, { target: { value: "Gos trobat al parc" } });
+
+    await i18n.changeLanguage("es");
+
+    expect(screen.getByRole("heading", { name: "Avisa de una mascota encontrada" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Título del aviso" })).toHaveValue("Gos trobat al parc");
+    expect(screen.getByRole("button", { name: "Crear aviso" })).toBeInTheDocument();
+  });
+
+  it("shows translated FOUND field validation in Catalan", async () => {
+    await i18n.changeLanguage("ca");
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Crea l'avís" }));
+
+    expect(await screen.findByText("Escriu el títol de l'avís")).toBeInTheDocument();
+    expect(screen.getByText("Indica la data en què s'ha trobat l'animal")).toBeInTheDocument();
+  });
+
   it("renders a found-animal header illustration", () => {
     renderPage();
 
@@ -266,7 +290,7 @@ describe("FoundReportPage", () => {
     fireEvent.click(screen.getByRole("radio", { name: "5 km" }));
     fireEvent.click(screen.getByRole("button", { name: "Create report" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("title: must not be blank");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Some report details need correction. Review the highlighted fields. Report title: must not be blank");
     expect(screen.getByLabelText("Report title")).toHaveValue("Dog near the park");
     expect(screen.getByLabelText("Description")).toHaveValue("Brown coat");
   });

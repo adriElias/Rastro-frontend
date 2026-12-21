@@ -1,7 +1,12 @@
 import { fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Hero } from "@/components/landing/hero";
+import { i18n } from "@/i18n";
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 function CurrentLocation() {
   const location = useLocation();
@@ -74,5 +79,18 @@ describe("Hero", () => {
     );
     expect(window.location.pathname).toBe("/");
     expect(container.querySelector("form")).toHaveAttribute("role", "search");
+  });
+
+  it("localizes the hero, search controls, actions and image description in Spanish", async () => {
+    await i18n.changeLanguage("es");
+    const { container } = render(<MemoryRouter><Hero /></MemoryRouter>);
+    const content = within(container);
+
+    expect(content.getByRole("heading", { name: "Ayudamos a las mascotas a volver a casa." })).toBeInTheDocument();
+    expect(content.getByText("Busca por raza, nombre o barrio")).toHaveAttribute("for", "hero-search");
+    expect(content.getByRole("search").querySelector("input[name=q]")).toHaveAttribute("placeholder", "Raza, nombre o barrio…");
+    expect(content.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
+    expect(content.getByRole("link", { name: "He perdido a mi mascota" })).toHaveAttribute("href", "/report/lost");
+    expect(content.getByRole("img", { name: "Un perro y un gato felices sentados juntos en un parque soleado" })).toHaveAttribute("src", "/images/hero.png");
   });
 });

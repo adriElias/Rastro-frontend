@@ -1,0 +1,142 @@
+{
+  "status": {
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "language": {
+    "select": "Select language",
+    "english": "English",
+    "spanish": "Español",
+    "catalan": "Català"
+  },
+  "navigation": {
+    "main": "Main",
+    "mobile": "Mobile",
+    "home": "Home",
+    "lost": "Lost",
+    "found": "Found",
+    "map": "Map",
+    "myReports": "My Reports",
+    "browse": "Browse",
+    "report": "Report",
+    "me": "Me",
+    "administration": "Administration",
+    "adminShort": "Admin",
+    "createReport": "Create report",
+    "notificationsUnread": "Notifications, {{count}} unread"
+  },
+  "account": {
+    "button": "Account",
+    "actions": "Account actions",
+    "profile": "My profile",
+    "reports": "My reports",
+    "logout": "Log out",
+    "login": "Log in",
+    "create": "Create account"
+  },
+  "footer": {
+    "explore": "Explore",
+    "act": "Act",
+    "account": "Account",
+    "lostAnimals": "Lost animals",
+    "foundAnimals": "Found animals",
+    "map": "Community map",
+    "reportLost": "Report a lost pet",
+    "reportFound": "Report a found pet",
+    "reports": "My reports",
+    "login": "Log in",
+    "createAccount": "Create account",
+    "admin": "Admin panel",
+    "description": "A neighbourhood network that helps lost pets find their way home. Built with care in Madrid.",
+    "madeWithPrefix": "Made with",
+    "madeWith": "for every pet waiting to come home."
+  },
+  "admin": {
+    "label": "Administration",
+    "panel": "Administration Panel",
+    "navigation": "Administration",
+    "dashboard": "Dashboard",
+    "users": "User Management",
+    "moderation": "Report Moderation",
+    "comingSoon": "Coming soon",
+    "moderationComingSoon": "Report moderation coming soon"
+  },
+  "shared": {
+    "seeAll": "See all"
+  },
+  "auth": {
+    "imageAlt": "A smiling person hugging their dog outdoors",
+    "communityStat": "{{count}} pets reunited in Madrid",
+    "testimonial": "“The whole neighbourhood looked for Bruno. Three days later, he was home.”",
+    "testimonialAuthor": "Lucía F. · RASTRO member since 2024",
+    "login": {
+      "eyebrow": "Welcome back",
+      "title": "Good to see you again",
+      "description": "Log in to follow your alerts and help pets near you.",
+      "email": "Email",
+      "password": "Password",
+      "forgotPassword": "Forgot password?",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "newUser": "New to RASTRO?",
+      "createAccount": "Create a free account",
+      "requiredContext": "Login required",
+      "errors": {
+        "invalid": "Please check your email and password.",
+        "request": "Unable to complete the login request.",
+        "network": "Unable to connect to RASTRO. Please check your connection and try again.",
+        "INVALID_REQUEST": "The login request is invalid.",
+        "AUTHENTICATION_FAILED": "Email or password is incorrect."
+      },
+      "context": {
+        "lost": "Log in to create a lost pet report. You'll continue where you left off after logging in.",
+        "found": "Log in to create a found pet report. You'll continue where you left off after logging in.",
+        "reports": "Log in to view your reports. You'll continue where you left off after logging in.",
+        "profile": "Log in to manage your profile. You'll continue where you left off after logging in.",
+        "admin": "Log in to access the administration panel. You'll continue where you left off after logging in."
+      }
+    },
+    "register": {
+      "eyebrow": "Join the community",
+      "title": "Become someone's hero",
+      "description": "It's free. Get alerts about pets near you and help bring them home.",
+      "name": "Name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phone": "Phone number (optional)",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "passwordHint": "At least 5 characters",
+      "repeatPassword": "Repeat your password",
+      "submit": "Create account",
+      "submitting": "Creating your account…",
+      "existingUser": "Already a member?",
+      "login": "Log in",
+      "success": "Account created successfully.",
+      "successDescription": "Log in to continue.",
+      "errors": {
+        "invalid": "The registration request is invalid.",
+        "duplicate": "Email already registered.",
+        "emailAlert": "Please check the email field.",
+        "network": "Unable to connect to RASTRO. Please check your connection and try again.",
+        "request": "Unable to complete the registration request."
+      },
+      "validation": {
+        "nameLength": "{{field}} must contain between 3 and 10 characters.",
+        "phoneLength": "Phone number must contain at most 20 characters.",
+        "emailLength": "Email must contain at most 150 characters.",
+        "emailInvalid": "Enter a valid email address.",
+        "passwordLength": "Password must contain at least 5 characters.",
+        "passwordLetter": "Password must contain at least one ASCII letter.",
+        "passwordDigit": "Password must contain at least one ASCII digit.",
+        "passwordBytes": "Password must contain at most 72 UTF-8 bytes.",
+        "confirmPassword": "Please confirm your password.",
+        "passwordMismatch": "Passwords do not match."
+      }
+    },
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    }
+  }
+}
