@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as lostReports from "@/services/lostReports";
@@ -15,6 +15,7 @@ import { i18n } from "@/i18n";
 
 describe("homepage sections", () => {
   afterEach(async () => {
+    cleanup();
     vi.restoreAllMocks();
     await i18n.changeLanguage("en");
   });

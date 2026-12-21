@@ -126,7 +126,9 @@ function RecentlyPublishedReports({
   useEffect(() => {
     const controller = new AbortController();
     load(0, 4, controller.signal)
-      .then((result) => setRecent(result.content))
+      .then((result) => {
+        if (!controller.signal.aborted) setRecent(result.content);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       })
