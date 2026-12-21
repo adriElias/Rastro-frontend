@@ -2,6 +2,8 @@ import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from "
 import { Camera, ImagePlus } from "lucide-react";
 import { validateImageMetadata } from "@/components/reports/imageValidation";
 import { LayeredPhoto } from "@/components/reports/LayeredPhoto";
+import { useTranslation } from "react-i18next";
+import { translateReportMessage } from "@/components/reports/reportTranslations";
 
 type ImageResource = { id: number; file: File; objectUrl: string };
 
@@ -12,6 +14,7 @@ type ReportPhotoFieldProps = {
 };
 
 export function ReportPhotoField({ value, onFileChange, onPendingChange }: ReportPhotoFieldProps) {
+  const { t } = useTranslation("reports");
   const [accepted, setAccepted] = useState<ImageResource | null>(null);
   const [candidate, setCandidate] = useState<ImageResource | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -107,18 +110,18 @@ export function ReportPhotoField({ value, onFileChange, onPendingChange }: Repor
     <section className="mt-5 rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7" aria-labelledby="found-photo-title">
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Camera className="size-5" aria-hidden="true" /></span>
-        <div><h2 id="found-photo-title" className="text-xl font-bold">Add a photo <span className="text-sm font-normal text-muted-foreground">(optional)</span></h2><p className="text-sm text-muted-foreground">A clear photograph helps the family recognise the animal.</p></div>
+        <div><h2 id="found-photo-title" className="text-xl font-bold">{t("forms.photo.title")} <span className="text-sm font-normal text-muted-foreground">{t("forms.photo.optional")}</span></h2><p className="text-sm text-muted-foreground">{t("forms.photo.description")}</p></div>
       </div>
       <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-primary/30 bg-accent/40 px-4 py-8 text-center">
         {!accepted && !candidate ? <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary"><ImagePlus className="size-6" aria-hidden="true" /></span> : null}
-        <strong className="mt-3 font-heading text-lg">Upload a photo</strong>
-        <span id="found-image-help" className="mt-1 text-sm text-muted-foreground">JPG, PNG or WebP · Max. 5 MiB</span>
+        <strong className="mt-3 font-heading text-lg">{t("forms.photo.upload")}</strong>
+        <span id="found-image-help" className="mt-1 text-sm text-muted-foreground">{t("forms.photo.help")}</span>
         <input ref={inputRef} id="found-report-photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-          aria-label={accepted ? "Replace photo" : "Choose from gallery"}
+          aria-label={accepted ? t("forms.photo.replace") : t("forms.photo.choose")}
           aria-describedby={feedback ? "found-image-help found-image-error" : "found-image-help"}
           aria-invalid={feedback ? true : undefined} onChange={handleSelection} className="peer sr-only" />
         <label htmlFor="found-report-photo" className="mt-4 cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-sm font-bold text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
-          {accepted ? "Replace photo" : "Choose from gallery"}
+          {accepted ? t("forms.photo.replace") : t("forms.photo.choose")}
         </label>
           {accepted || candidate ? <div className="mt-4 w-full">
             <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-card">
@@ -133,14 +136,14 @@ export function ReportPhotoField({ value, onFileChange, onPendingChange }: Repor
                 className={isCandidate ? "opacity-0" : undefined} />;
             })}
             </div>
-            {accepted ? <p className="mt-2 text-sm font-semibold" role="status">Accepted photo: {accepted.file.name}</p> : null}
-          {candidate ? <p role="status" className="mt-2 text-sm text-muted-foreground">Loading photo preview: {candidate.file.name}</p> : null}
-          {accepted && candidate ? <button type="button" onClick={cancelCandidate} className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline">Cancel replacement</button> : null}
-          <button type="button" onClick={removePhoto} className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline">Remove photo</button>
+            {accepted ? <p className="mt-2 text-sm font-semibold" role="status">{t("forms.photo.accepted", { name: accepted.file.name })}</p> : null}
+          {candidate ? <p role="status" className="mt-2 text-sm text-muted-foreground">{t("forms.photo.loading", { name: candidate.file.name })}</p> : null}
+          {accepted && candidate ? <button type="button" onClick={cancelCandidate} className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline">{t("forms.photo.cancelReplacement")}</button> : null}
+          <button type="button" onClick={removePhoto} className="mt-2 rounded-full px-2 py-1 text-sm font-bold text-primary underline">{t("forms.photo.remove")}</button>
         </div> : null}
-        {feedback ? <p id="found-image-error" role="alert" className="mt-3 text-sm font-semibold text-destructive">{feedback}</p> : null}
+        {feedback ? <p id="found-image-error" role="alert" className="mt-3 text-sm font-semibold text-destructive">{translateReportMessage(feedback, t)}</p> : null}
       </div>
-      <span className="sr-only" aria-live="polite">{value?.name ?? "No photograph selected"}</span>
+      <span className="sr-only" aria-live="polite">{value?.name ?? t("forms.photo.noSelection")}</span>
     </section>
   );
 }

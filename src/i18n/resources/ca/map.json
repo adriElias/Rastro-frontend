@@ -67,5 +67,13 @@
       "timeout": "La sol·licitud d'ubicació ha trigat massa. Torna-ho a provar o tria un lloc al mapa.",
       "unavailable": "La teva ubicació no està disponible ara mateix. Torna-ho a provar o tria un lloc al mapa."
     }
+  },
+  "locationPicker": {
+    "lostRegion": "Mapa d'ubicació de l'avís de mascota perduda",
+    "foundRegion": "Mapa d'ubicació de l'avís de mascota trobada",
+    "selected": "Ubicació seleccionada de l'avís",
+    "selectedCoordinates": "Ubicació seleccionada: {{latitude}}, {{longitude}}",
+    "none": "Encara no s'ha seleccionat cap ubicació.",
+    "tileError": "No s'han pogut carregar les imatges del mapa. Pots continuar amb la resta del formulari."
   }
 }

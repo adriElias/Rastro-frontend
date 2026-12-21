@@ -67,5 +67,13 @@
       "timeout": "La solicitud de ubicación ha tardado demasiado. Inténtalo de nuevo o elige un lugar en el mapa.",
       "unavailable": "Tu ubicación no está disponible ahora mismo. Inténtalo de nuevo o elige un lugar en el mapa."
     }
+  },
+  "locationPicker": {
+    "lostRegion": "Mapa de ubicación del aviso de mascota perdida",
+    "foundRegion": "Mapa de ubicación del aviso de mascota encontrada",
+    "selected": "Ubicación seleccionada del aviso",
+    "selectedCoordinates": "Ubicación seleccionada: {{latitude}}, {{longitude}}",
+    "none": "Todavía no se ha seleccionado una ubicación.",
+    "tileError": "No se pudieron cargar los mosaicos del mapa. Puedes continuar con el resto del formulario."
   }
 }

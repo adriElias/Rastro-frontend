@@ -5,6 +5,7 @@ import { AuthContext } from "@/auth/AuthContext";
 import * as foundReports from "@/services/foundReports";
 import { FoundReportEditPage } from "@/pages/FoundReportEditPage";
 import { FoundReportDetailPage } from "@/pages/FoundReportDetailPage";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/LocationMapPicker", () => ({
   LocationMapPicker: ({ selectedLocation }: { selectedLocation: { latitude: number; longitude: number } | null }) =>
@@ -44,16 +45,32 @@ function localParts(value: string) {
     time: `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` };
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
   if (originalCreateObjectUrl) Object.defineProperty(URL, "createObjectURL", originalCreateObjectUrl);
   else Reflect.deleteProperty(URL, "createObjectURL");
   if (originalRevokeObjectUrl) Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectUrl);
   else Reflect.deleteProperty(URL, "revokeObjectURL");
+  await i18n.changeLanguage("en");
 });
 
 describe("FOUND report editing", () => {
+  it("localizes EDIT FOUND while preserving loaded report values", async () => {
+    await i18n.changeLanguage("ca");
+    vi.spyOn(foundReports, "getFoundReportForEdit").mockResolvedValue(editData);
+    renderEdit();
+
+    expect(await screen.findByRole("heading", { name: "Edita l'avís d'animal trobat" })).toBeInTheDocument();
+    const title = screen.getByRole("textbox", { name: "Títol de l'avís" });
+    expect(title).toHaveValue(editData.title);
+    await i18n.changeLanguage("es");
+
+    expect(screen.getByRole("heading", { name: "Editar aviso de animal encontrado" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Título del aviso" })).toHaveValue(editData.title);
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeInTheDocument();
+  });
+
   it("prefills exact owner data and preserves the original foundAt instant including seconds", async () => {
     vi.spyOn(foundReports, "getFoundReportForEdit").mockResolvedValue(editData);
     const update = vi.spyOn(foundReports, "updateFoundReport").mockResolvedValue(publicReport);
@@ -108,14 +125,16 @@ describe("FOUND report editing", () => {
     const [hour, minute] = creationTime.time.split(":").map(Number);
     const after = `${String(Math.floor((hour * 60 + minute + 1) / 60) % 24).padStart(2, "0")}:${String((hour * 60 + minute + 1) % 60).padStart(2, "0")}`;
     fireEvent.change(screen.getByLabelText("Date found"), { target: { value: creationTime.date } });
-    fireEvent.change(screen.getByLabelText("Approx. time"), { target: { value: after } });
+    const timeInput = screen.getByLabelText("Approx. time");
+    fireEvent.change(timeInput, { target: { value: after } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(timeInput).toHaveAttribute("aria-invalid", "true");
     expect(await screen.findByText("The found date and time cannot be later than the report creation date.")).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Approx. time"), { target: { value: localParts(editData.foundAt).time } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Correct the report date.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Some report details need correction. Review the highlighted fields.");
     expect(screen.getByLabelText("Report title")).toHaveValue(editData.title);
   });
 

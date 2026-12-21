@@ -5,6 +5,7 @@ import { AuthContext } from "@/auth/AuthContext";
 import * as lostReports from "@/services/lostReports";
 import { LostReportPage } from "@/pages/LostReportPage";
 import { LostReportDetailPage } from "@/pages/LostReportDetailPage";
+import { i18n } from "@/i18n";
 
 vi.mock("@/components/reports/LocationMapPicker", () => ({
   LocationMapPicker: ({
@@ -88,11 +89,12 @@ function localTime(value: string) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
   if (originalCreateObjectUrl) Object.defineProperty(URL, "createObjectURL", originalCreateObjectUrl);
   else Reflect.deleteProperty(URL, "createObjectURL");
+  await i18n.changeLanguage("en");
 });
 
 beforeEach(() => {
@@ -104,6 +106,21 @@ beforeEach(() => {
 });
 
 describe("lost report editing", () => {
+  it("localizes EDIT LOST while preserving loaded report values", async () => {
+    await i18n.changeLanguage("es");
+    vi.spyOn(lostReports, "getLostReportForEdit").mockResolvedValue(editData);
+    renderEdit();
+
+    expect(await screen.findByRole("heading", { name: "Editar aviso de mascota perdida" })).toBeInTheDocument();
+    const title = screen.getByRole("textbox", { name: "Título del aviso" });
+    expect(title).toHaveValue(editData.title);
+    await i18n.changeLanguage("ca");
+
+    expect(screen.getByRole("heading", { name: "Edita l'avís de mascota perduda" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Títol de l'avís" })).toHaveValue(editData.title);
+    expect(screen.getByRole("button", { name: "Desa els canvis" })).toBeInTheDocument();
+  });
+
   it("prefills owner data, shows the original photograph read-only and preserves untouched values", async () => {
     const getEdit = vi.spyOn(lostReports, "getLostReportForEdit").mockResolvedValue(editData);
     const update = vi.spyOn(lostReports, "updateLostReport").mockResolvedValue(publicReport);
@@ -292,6 +309,7 @@ describe("lost report editing", () => {
     fireEvent.change(screen.getByLabelText(/approx\. time/i), { target: { value: localTime(afterCreation) } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
+    expect(screen.getByLabelText(/approx\. time/i)).toHaveAttribute("aria-invalid", "true");
     expect(await screen.findByText("The lost date and time cannot be later than the report creation date.")).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
   });
@@ -339,7 +357,7 @@ describe("lost report editing", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Report title" }), { target: { value: "My changed title" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Some report details need correction.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Some report details need correction. Review the highlighted fields.");
     expect(screen.getByRole("textbox", { name: "Report title" })).toHaveValue("My changed title");
     expect(update).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

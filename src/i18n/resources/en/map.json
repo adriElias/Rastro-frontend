@@ -63,5 +63,13 @@
       "timeout": "The location request timed out. Try again or select a place on the map.",
       "unavailable": "Your location is unavailable right now. Try again or select a place on the map."
     }
+  },
+  "locationPicker": {
+    "lostRegion": "Lost report location map",
+    "foundRegion": "Found report location map",
+    "selected": "Selected report location",
+    "selectedCoordinates": "Selected location: {{latitude}}, {{longitude}}",
+    "none": "No location selected yet.",
+    "tileError": "Map tiles could not be loaded. You can continue using the rest of the form."
   }
 }

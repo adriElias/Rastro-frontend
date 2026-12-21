@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L, { type LeafletMouseEvent, type PathOptions } from "leaflet";
 import {
   Circle,
@@ -15,6 +15,7 @@ import {
 } from "@/components/reports/locationValidation";
 import { getGeoapifyApiKey, getGeoapifyTileUrl, MAP_TILE_ATTRIBUTION } from "@/components/maps/mapConfiguration";
 import "@/components/reports/LocationMapPicker.css";
+import { useTranslation } from "react-i18next";
 
 const INITIAL_VIEW: [number, number] = [41.3874, 2.1686];
 const INITIAL_ZOOM = 12;
@@ -27,21 +28,21 @@ const SEARCH_RADIUS_PATH_OPTIONS: PathOptions = {
   interactive: false,
 };
 
-const locationMarkerMarkup =
-  '<span class="rastro-location-marker__pin" role="img" aria-label="Selected report location"><span class="rastro-location-marker__paw" aria-hidden="true"></span></span>';
-
-const locationMarkerIcon = L.divIcon({
-  className: "rastro-location-marker",
-  html: locationMarkerMarkup,
-  iconSize: [44, 48],
-  iconAnchor: [22, 46],
-});
+function createLocationMarkerIcon(label: string) {
+  return L.divIcon({
+    className: "rastro-location-marker",
+    html: `<span class="rastro-location-marker__pin" role="img" aria-label="${label}"><span class="rastro-location-marker__paw" aria-hidden="true"></span></span>`,
+    iconSize: [44, 48],
+    iconAnchor: [22, 46],
+  });
+}
 
 type LocationMapPickerProps = {
   selectedLocation: Coordinates | null;
   searchRadiusKm: number | null;
   onLocationChange: (location: Coordinates) => void;
   maxSearchRadiusKm?: number;
+  reportType?: "lost" | "found";
 };
 
 function MapLocationClickHandler({
@@ -133,8 +134,11 @@ export function LocationMapPicker({
   searchRadiusKm,
   onLocationChange,
   maxSearchRadiusKm = 20,
+  reportType = "lost",
 }: LocationMapPickerProps) {
+  const { t } = useTranslation("map");
   const [tileError, setTileError] = useState(false);
+  const markerIcon = useMemo(() => createLocationMarkerIcon(t("locationPicker.selected")), [t]);
   const apiKey = getGeoapifyApiKey();
   const mapLocation = selectedLocation
     ? normalizeCoordinates(selectedLocation.latitude, selectedLocation.longitude)
@@ -150,7 +154,7 @@ export function LocationMapPicker({
         role="status"
         className="flex h-64 items-center justify-center rounded-3xl border border-border bg-accent px-5 text-center text-sm text-muted-foreground sm:h-80"
       >
-        The map is unavailable until VITE_GEOAPIFY_API_KEY is configured.
+        {t("errors.unavailable", { keyName: "VITE_GEOAPIFY_API_KEY" })}
       </div>
     );
   }
@@ -160,7 +164,7 @@ export function LocationMapPicker({
   return (
     <div
       role="region"
-      aria-label="Lost report location map"
+      aria-label={t(`locationPicker.${reportType}Region`)}
       className="lost-report-map relative isolate overflow-hidden rounded-3xl border border-border bg-accent"
     >
       <MapContainer
@@ -205,8 +209,8 @@ export function LocationMapPicker({
         {mapLocation ? (
           <Marker
             position={[mapLocation.latitude, mapLocation.longitude]}
-            icon={locationMarkerIcon}
-            title="Selected report location"
+            icon={markerIcon}
+            title={t("locationPicker.selected")}
             keyboard={true}
             pane="markerPane"
           />
@@ -217,13 +221,13 @@ export function LocationMapPicker({
           role="status"
           className="absolute inset-x-3 bottom-10 z-[1000] mx-auto w-fit rounded-xl border border-border bg-card/95 px-3 py-2 text-center text-xs font-semibold text-muted-foreground shadow-sm"
         >
-          Map tiles could not be loaded. You can continue using the rest of the form.
+          {t("locationPicker.tileError")}
         </p>
       ) : null}
       <p className="border-t border-border bg-card px-4 py-2 text-center text-xs text-muted-foreground">
         {mapLocation
-          ? `Selected location: ${mapLocation.latitude.toFixed(6)}, ${mapLocation.longitude.toFixed(6)}`
-          : "No location selected yet."}
+          ? t("locationPicker.selectedCoordinates", { latitude: mapLocation.latitude.toFixed(6), longitude: mapLocation.longitude.toFixed(6) })
+          : t("locationPicker.none")}
       </p>
     </div>
   );

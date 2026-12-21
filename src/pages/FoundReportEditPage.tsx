@@ -14,6 +14,10 @@ import type { Coordinates } from "@/components/reports/locationValidation";
 import { card, action } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { FoundReportUpdateError, getFoundReportForEdit, updateFoundReport } from "@/services/foundReports";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/formatters";
+import type { SupportedLanguage } from "@/i18n";
+import { reportSubmissionErrorKey, translateReportFieldErrors, translateReportMessage, type ReportSubmissionMessage } from "@/components/reports/reportTranslations";
 
 type LoadState = "loading" | "ready" | "notFound" | "error";
 
@@ -26,6 +30,8 @@ function localDateTimeParts(value: string) {
 }
 
 export function FoundReportEditPage() {
+  const { t, i18n } = useTranslation("reports");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const authSession = useAuth();
@@ -36,7 +42,7 @@ export function FoundReportEditPage() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadRetry, setLoadRetry] = useState(0);
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "uncertain">("idle");
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<ReportSubmissionMessage | null>(null);
   const [animalType, setAnimalType] = useState<AnimalType>("DOG");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -92,7 +98,8 @@ export function FoundReportEditPage() {
     foundDate, foundTime, location, searchRadiusKm }, baseline ? new Date(baseline.createdAt) : new Date(),
   radiusOptions, 50, "The found date and time cannot be later than the report creation date.");
   const errors = validation.valid === false ? validation.errors : {};
-  const visibleError = (field: FoundReportFormField) => validatedFields[field] ? errors[field] : undefined;
+  const visibleError = (field: FoundReportFormField) =>
+    validatedFields[field] && errors[field] ? translateReportMessage(errors[field]!, t) : undefined;
   const markValidated = (...fields: FoundReportFormField[]) => setValidatedFields((current) => {
     const next = { ...current };
     for (const field of fields) next[field] = true;
@@ -105,24 +112,24 @@ export function FoundReportEditPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Edit found animal report · RASTRO";
+    document.title = `${t("forms.found.editTitle")} · RASTRO`;
     return () => { document.title = previousTitle; };
-  }, []);
+  }, [t]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (requestInFlightRef.current || submissionStatus !== "idle" || !baseline) return;
     markValidated("animalType", "title", "description", "approxAge", "ageUnit", "foundDate", "foundTime", "location", "searchRadiusKm");
     if (imageSelection.candidate) {
-      setSubmissionError("Wait for the selected photo preview to finish before submitting.");
+      setSubmissionError({ key: "forms.errors.photoPending", fieldErrors: [] });
       return;
     }
     if (photoAction === "REPLACE" && !imageSelection.accepted) {
-      setSubmissionError("Choose a valid replacement photograph before saving.");
+      setSubmissionError({ key: "forms.errors.replacementRequired", fieldErrors: [] });
       return;
     }
     if (!validation.valid) {
-      setSubmissionError("Review the highlighted fields before submitting your report.");
+      setSubmissionError({ key: "forms.errors.reviewFields", fieldErrors: [] });
       return;
     }
     const unchangedDateTime = foundDate === baseline.foundDate && foundTime === baseline.foundTime;
@@ -150,49 +157,51 @@ export function FoundReportEditPage() {
       if (error instanceof FoundReportUpdateError && error.kind === "uncertain") {
         setSubmissionStatus("uncertain");
       } else setSubmissionStatus("idle");
-      const details = error instanceof FoundReportUpdateError
-        ? error.fieldErrors.map(({ field, message }) => `${field}: ${message}`).join("; ") : "";
-      setSubmissionError(error instanceof Error ? `${error.message}${details ? ` ${details}` : ""}`
-        : "The found report could not be updated. Check your connection and try again.");
+      setSubmissionError({
+        key: error instanceof FoundReportUpdateError
+          ? reportSubmissionErrorKey(error.code, error.kind, "update", error.message)
+          : "forms.errors.updateFailed",
+        fieldErrors: error instanceof FoundReportUpdateError ? error.fieldErrors : [],
+      });
     } finally {
       requestInFlightRef.current = false;
     }
   };
 
   const activeLoadState = loadedKey === requestKey ? loadState : "loading";
-  if (activeLoadState === "loading") return <PageContainer className="max-w-3xl py-16"><p role="status">Loading report for editing…</p></PageContainer>;
+  if (activeLoadState === "loading") return <PageContainer className="max-w-3xl py-16"><p role="status">{t("forms.edit.loading")}</p></PageContainer>;
   if (activeLoadState !== "ready") {
     const unavailable = activeLoadState === "notFound";
     return <PageContainer className="max-w-3xl py-16"><section className={cn(card, "p-6")} role={unavailable ? "status" : "alert"}>
-      <h1 className="text-2xl font-extrabold">{unavailable ? "Report unavailable" : "Report could not be loaded"}</h1>
-      <p className="mt-3 text-muted-foreground">{unavailable ? "This report does not exist, is no longer active, or is not yours to edit." : "Check your connection and try again."}</p>
-      {!unavailable ? <button className={cn(action({ variant: "outline" }), "mt-5")} type="button" onClick={() => { setLoadedKey(null); setLoadRetry((value) => value + 1); }}>Try again</button> : null}
-      <Link className={cn(action({ variant: "outline" }), "mt-5")} to={`/found/${id}`}>Return to report</Link>
+      <h1 className="text-2xl font-extrabold">{t(unavailable ? "forms.edit.unavailable" : "forms.edit.loadError")}</h1>
+      <p className="mt-3 text-muted-foreground">{t(unavailable ? "forms.edit.notAvailable" : "forms.edit.connectionError")}</p>
+      {!unavailable ? <button className={cn(action({ variant: "outline" }), "mt-5")} type="button" onClick={() => { setLoadedKey(null); setLoadRetry((value) => value + 1); }}>{t("forms.edit.tryAgain")}</button> : null}
+      <Link className={cn(action({ variant: "outline" }), "mt-5")} to={`/found/${id}`}>{t("forms.edit.returnToReport")}</Link>
     </section></PageContainer>;
   }
   if (submissionStatus === "uncertain") return <PageContainer className="max-w-3xl py-16"><section className={cn(card, "p-6")} role="alert">
-    <h1 className="text-2xl font-extrabold">Update outcome could not be confirmed</h1><p className="mt-3 text-muted-foreground">{submissionError} Check the report before making another change.</p>
-    <button className={cn(action({ variant: "outline" }), "mt-5")} type="button" onClick={() => navigate(`/found/${id}`)}>Return to report</button>
+    <h1 className="text-2xl font-extrabold">{t("forms.edit.updateUncertain")}</h1><p className="mt-3 text-muted-foreground">{submissionError ? <>{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</> : t("forms.edit.verifyBeforeRetry")}</p>
+    <button className={cn(action({ variant: "outline" }), "mt-5")} type="button" onClick={() => navigate(`/found/${id}`)}>{t("forms.edit.returnToReport")}</button>
   </section></PageContainer>;
 
   const busy = submissionStatus === "submitting";
   return (
     <PageContainer className="max-w-3xl pt-5 sm:pt-8 [--mobile-actions-offset:calc(5.5rem+env(safe-area-inset-bottom))]">
       <header className="mb-7">
-        <Link to={`/found/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">Cancel and return to report</Link>
+        <Link to={`/found/${id}`} className="text-sm font-bold text-primary underline underline-offset-2">{t("forms.edit.cancelAndReturn")}</Link>
         <div className="mt-5 flex items-baseline justify-between gap-4">
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">Help an animal get home</p>
-          <span className="text-xs font-semibold text-muted-foreground">Found report</span>
+          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">{t("forms.found.eyebrow")}</p>
+          <span className="text-xs font-semibold text-muted-foreground">{t("forms.found.reportLabel")}</span>
         </div>
-        <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">Edit found animal report</h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">Update the details so the animal&apos;s family can recognise them and get in touch.</p>
-        <p className="mt-2 text-xs text-muted-foreground">The found date and time cannot be later than {new Date(baseline!.createdAt).toLocaleString()}.</p>
+        <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">{t("forms.found.editTitle")}</h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">{t("forms.found.editDescription")}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t("forms.edit.foundDateConstraint", { date: formatDate(baseline!.createdAt, locale, { dateStyle: "short", timeStyle: "short" }) })}</p>
       </header>
       <ReportHeroImage src="/images/found-report-hero.jpeg"
-        alt="A neighbour caring for a found dog in a welcoming neighbourhood"
-        status="Found nearby" captionTitle="A helping hand" captionDescription="starts with a safe sighting" />
+        alt={t("forms.found.heroAlt")}
+        status={t("forms.found.heroStatus")} captionTitle={t("forms.found.heroCaptionTitle")} captionDescription={t("forms.found.heroCaptionDescription")} />
       <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col">
-        {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{submissionError}</p> : null}
+        {submissionError ? <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive" role="alert">{t(submissionError.key)}{submissionError.fieldErrors.length ? ` ${translateReportFieldErrors(submissionError.fieldErrors, t)}` : ""}</p> : null}
         <fieldset disabled={busy} className="contents">
           <FoundReportEditPhotoField reportId={id} photoUrl={existingPhotoUrl} photoEditor={{ imageSelection, photoAction,
             inputRef: photoInputRef, handleImageSelection, handleCandidateLoad, handleCandidateError,
@@ -211,14 +220,14 @@ export function FoundReportEditPage() {
             radiusOptions={radiusOptions} maxSearchRadiusKm={50} errorFor={visibleError} markValidated={markValidated}
             onLocationSelected={(next) => { currentLocation.cancelPendingRequest(); setLocation(next); markValidated("location"); }}
             currentLocation={{ isLoading: currentLocation.isLoading, error: currentLocation.error, onRequest: currentLocation.requestCurrentLocation }}
-            dateHelpText="Time may be approximate. Both date and time must be on or before the original report creation date." />
+            dateHelpText={t("forms.common.foundDateEditHelp")} />
         </fieldset>
-        <div role="group" aria-label="Report actions" className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0">
+        <div role="group" aria-label={t("forms.common.reportActions")} className="sticky bottom-[var(--mobile-actions-offset)] z-20 w-full pb-5 pt-8 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-t before:from-background before:via-background/95 before:to-transparent before:content-[''] lg:bottom-0">
           <div className="mx-auto flex max-w-3xl gap-2">
-            <button type="button" disabled={busy} onClick={() => navigate(`/found/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">Cancel</button>
-            <button type="submit" disabled={busy || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">{busy ? "Saving changes…" : "Save changes"}</button>
+            <button type="button" disabled={busy} onClick={() => navigate(`/found/${id}`)} className="h-13 rounded-full border border-border bg-card px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-70">{t("forms.common.cancel")}</button>
+            <button type="submit" disabled={busy || Boolean(imageSelection.candidate)} className="h-13 flex-1 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[var(--shadow-lift)] disabled:cursor-not-allowed disabled:opacity-70">{busy ? t("forms.common.saving") : t("forms.common.save")}</button>
           </div>
-          <p className="mt-2 text-center text-xs text-muted-foreground">Your contact details stay hidden unless you allow signed-in visitors to view your phone number.</p>
+          <p className="mt-2 text-center text-xs text-muted-foreground">{t("forms.common.contactHidden")}</p>
         </div>
       </form>
     </PageContainer>

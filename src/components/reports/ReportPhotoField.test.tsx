@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReportPhotoField } from "@/components/reports/ReportPhotoField";
+import { i18n } from "@/i18n";
 
 describe("ReportPhotoField", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(async () => { cleanup(); vi.restoreAllMocks(); await i18n.changeLanguage("en"); });
 
   it("preserves the accepted photograph when a replacement preview fails and revokes URLs on removal", async () => {
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValueOnce("blob:first").mockReturnValueOnce("blob:second");
@@ -34,5 +35,16 @@ describe("ReportPhotoField", () => {
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:first"));
     expect(createObjectURL).toHaveBeenCalledTimes(2);
     expect(container.querySelector("img[src='blob:second']")).toBeNull();
+  });
+
+  it("localizes image metadata validation messages", async () => {
+    await i18n.changeLanguage("es");
+    render(<ReportPhotoField value={null} onFileChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Elegir de la galería"), {
+      target: { files: [new File(["image"], "pet.gif", { type: "image/gif" })] },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Elige una imagen JPEG, PNG o WebP.");
   });
 });

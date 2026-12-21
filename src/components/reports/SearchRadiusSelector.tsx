@@ -1,5 +1,9 @@
 import { normalizeSearchRadiusKm } from "@/components/reports/locationValidation";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/lib/formatters";
+import type { SupportedLanguage } from "@/i18n";
+import { translateReportMessage } from "@/components/reports/reportTranslations";
 
 type SearchRadiusSelectorProps = {
   selectedRadiusKm: number | null;
@@ -18,19 +22,21 @@ export function SearchRadiusSelector({
   onRadiusChange,
   onBlur,
 }: SearchRadiusSelectorProps) {
+  const { t, i18n } = useTranslation("reports");
+  const locale = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
   return (
     <fieldset
       className="mt-6"
       role="radiogroup"
-      aria-label="Search radius"
+      aria-label={t("forms.radius.label")}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? "radius-description radius-error" : "radius-description"}
     >
-      <legend className="text-sm font-bold">Search radius</legend>
+      <legend className="text-sm font-bold">{t("forms.radius.label")}</legend>
       <p id="radius-description" className="mt-1 text-xs text-muted-foreground">
         {selectedRadiusKm === null
-          ? "Choose a radius to alert nearby neighbours."
-          : `Neighbours within ${selectedRadiusKm} km get alerted`}
+          ? t("forms.radius.choose")
+          : t("forms.radius.within", { radius: formatNumber(selectedRadiusKm, locale) })}
       </p>
       <div className="mt-2 grid grid-cols-4 gap-1 rounded-full border border-border bg-card p-1">
         {options.map((radius) => {
@@ -63,13 +69,13 @@ export function SearchRadiusSelector({
                     : "text-foreground hover:bg-muted",
                 )}
               >
-                {radius} km
+                {formatNumber(radius, locale)} km
               </span>
             </label>
           );
         })}
       </div>
-      {error ? <p id="radius-error" className="mt-2 text-sm font-semibold text-destructive">{error}</p> : null}
+      {error ? <p id="radius-error" className="mt-2 text-sm font-semibold text-destructive">{translateReportMessage(error, t)}</p> : null}
     </fieldset>
   );
 }
