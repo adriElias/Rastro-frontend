@@ -87,6 +87,14 @@ describe("MobileNav", () => {
     );
   });
 
+  it("keeps the map destination active on the public community map route", () => {
+    const { container } = renderNav("/map");
+    const nav = within(container).getByRole("navigation", { name: "Mobile" });
+
+    expect(within(nav).getByRole("link", { name: "Map" })).toHaveAttribute("href", "/map");
+    expect(within(nav).getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("keeps the account menu available on my reports", () => {
     const { container } = renderNav("/my-reports", true);
 

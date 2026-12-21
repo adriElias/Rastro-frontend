@@ -1,10 +1,16 @@
 import { render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MapPlaceholder } from "@/components/landing/map-placeholder";
 
+vi.mock("@/components/community-map/CommunityMap", () => ({
+  CommunityMap: ({ compact }: { compact?: boolean }) => (
+    <div role="region" aria-label="Community map" data-testid="community-map" data-compact={String(compact)} />
+  ),
+}));
+
 describe("MapPlaceholder", () => {
-  it("describes the map illustration as static and exposes its legend accessibly", () => {
+  it("presents the real community map without illustration or unsupported report states", () => {
     const { container } = render(
       <MemoryRouter>
         <MapPlaceholder />
@@ -13,16 +19,16 @@ describe("MapPlaceholder", () => {
     const content = within(container);
 
     expect(
-      content.getByRole("img", {
-        name: /illustrative static community map.*not live reports/i,
-      }),
+      content.getByText("COMMUNITY MAP"),
     ).toBeInTheDocument();
-    expect(content.getByText("Lost pets")).toBeInTheDocument();
-    expect(content.getByText("Found pets")).toBeInTheDocument();
-    expect(content.getByText("Reunited")).toBeInTheDocument();
+    expect(content.getByText("See what's happening on your street")).toBeInTheDocument();
+    expect(content.getByText("Discover lost and found animals near your current location.")).toBeInTheDocument();
+    expect(content.queryByText(/illustrative preview|not live data|reunited/i)).not.toBeInTheDocument();
+    expect(content.getByRole("region", { name: "Community map" })).toHaveAttribute("data-compact", "true");
     expect(content.getByRole("link", { name: /Open full map/ })).toHaveAttribute(
       "href",
       "/map",
     );
+    expect(content.getByRole("link", { name: /Expand map/ })).toHaveAttribute("href", "/map");
   });
 });

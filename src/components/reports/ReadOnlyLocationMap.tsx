@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer } from "react-leaflet";
+import { getGeoapifyApiKey, getGeoapifyTileUrl, MAP_TILE_ATTRIBUTION } from "@/components/maps/mapConfiguration";
 import type { Coordinates } from "@/components/reports/locationValidation";
 import "@/components/reports/LocationMapPicker.css";
 
-const TILE_URL = "https://maps.geoapify.com/v1/tile/positron/{z}/{x}/{y}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | &copy; <a href="https://www.geoapify.com/">Geoapify</a>';
-
 export function ReadOnlyLocationMap({ location, radiusKm }: { location: Coordinates; radiusKm: number }) {
   const [tileError, setTileError] = useState(false);
-  const apiKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
+  const apiKey = getGeoapifyApiKey();
 
   if (!apiKey) {
     return <p className="rounded-3xl border border-border bg-accent p-8 text-center text-sm text-muted-foreground">The approximate map is unavailable until VITE_GEOAPIFY_API_KEY is configured.</p>;
@@ -27,8 +25,8 @@ export function ReadOnlyLocationMap({ location, radiusKm }: { location: Coordina
         className="h-72 w-full"
       >
         <TileLayer
-          url={`${TILE_URL}?apiKey=${encodeURIComponent(apiKey)}`}
-          attribution={ATTRIBUTION}
+          url={getGeoapifyTileUrl(apiKey)}
+          attribution={MAP_TILE_ATTRIBUTION}
           maxZoom={20}
           eventHandlers={{ tileerror: () => setTileError(true), tileload: () => setTileError(false) }}
         />
