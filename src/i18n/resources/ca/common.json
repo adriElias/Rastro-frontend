@@ -1,0 +1,11 @@
+{
+  "language": {
+    "english": "English",
+    "spanish": "Español",
+    "catalan": "Català"
+  },
+  "status": {
+    "loading": "Carregant…",
+    "retry": "Torna-ho a provar"
+  }
+}
