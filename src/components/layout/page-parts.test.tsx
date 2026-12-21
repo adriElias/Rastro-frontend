@@ -2,6 +2,7 @@ import { fireEvent, render, within } from "@testing-library/react";
 import { PawPrint } from "lucide-react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { i18n } from "@/i18n";
 import {
   EmptyState,
   PageContainer,
@@ -75,6 +76,18 @@ describe("SectionTitle", () => {
     );
 
     expect(within(container).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("localizes the default link label while preserving custom labels", async () => {
+    await i18n.changeLanguage("es");
+    const { container } = render(
+      <MemoryRouter>
+        <SectionTitle title="Avisos recientes" href="/reports" />
+      </MemoryRouter>,
+    );
+
+    expect(within(container).getByRole("link", { name: "Ver todos" })).toHaveAttribute("href", "/reports");
+    await i18n.changeLanguage("en");
   });
 });
 

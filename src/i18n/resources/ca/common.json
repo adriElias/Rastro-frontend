@@ -1,11 +1,142 @@
 {
+  "status": {
+    "loading": "Carregant…",
+    "retry": "Torna-ho a provar"
+  },
   "language": {
+    "select": "Selecciona la llengua",
     "english": "English",
     "spanish": "Español",
     "catalan": "Català"
   },
-  "status": {
-    "loading": "Carregant…",
-    "retry": "Torna-ho a provar"
+  "navigation": {
+    "main": "Principal",
+    "mobile": "Mòbil",
+    "home": "Inici",
+    "lost": "Perduts",
+    "found": "Trobats",
+    "map": "Mapa",
+    "myReports": "Els meus avisos",
+    "browse": "Explora",
+    "report": "Publica",
+    "me": "El meu compte",
+    "administration": "Administració",
+    "adminShort": "Admin",
+    "createReport": "Publica un avís",
+    "notificationsUnread": "Notificacions, {{count}} sense llegir"
+  },
+  "account": {
+    "button": "Compte",
+    "actions": "Accions del compte",
+    "profile": "El meu perfil",
+    "reports": "Els meus avisos",
+    "logout": "Tanca la sessió",
+    "login": "Inicia la sessió",
+    "create": "Crea un compte"
+  },
+  "footer": {
+    "explore": "Explora",
+    "act": "Participa",
+    "account": "Compte",
+    "lostAnimals": "Animals perduts",
+    "foundAnimals": "Animals trobats",
+    "map": "Mapa comunitari",
+    "reportLost": "Avisa d'una mascota perduda",
+    "reportFound": "Avisa d'una mascota trobada",
+    "reports": "Els meus avisos",
+    "login": "Inicia la sessió",
+    "createAccount": "Crea un compte",
+    "admin": "Panell d'administració",
+    "description": "Una xarxa veïnal que ajuda les mascotes perdudes a tornar a casa. Feta amb cura a Madrid.",
+    "madeWithPrefix": "Fet amb",
+    "madeWith": "per cada mascota que espera tornar a casa."
+  },
+  "admin": {
+    "label": "Administració",
+    "panel": "Panell d'administració",
+    "navigation": "Administració",
+    "dashboard": "Resum",
+    "users": "Gestió d'usuaris",
+    "moderation": "Moderació d'avisos",
+    "comingSoon": "Ben aviat",
+    "moderationComingSoon": "La moderació d'avisos estarà disponible ben aviat"
+  },
+  "shared": {
+    "seeAll": "Mostra'ls tots"
+  },
+  "auth": {
+    "imageAlt": "Una persona somrient abraça el seu gos a l'aire lliure",
+    "communityStat": "{{count}} mascotes reunides amb les seves famílies a Madrid",
+    "testimonial": "«Tot el veïnat va buscar en Bruno. Tres dies després, ja era a casa.»",
+    "testimonialAuthor": "Lucía F. · Membre de RASTRO des del 2024",
+    "login": {
+      "eyebrow": "Ens alegra que hagis tornat",
+      "title": "Quina alegria tornar-te a veure",
+      "description": "Inicia la sessió per seguir els avisos i ajudar les mascotes del teu entorn.",
+      "email": "Correu electrònic",
+      "password": "Contrasenya",
+      "forgotPassword": "Has oblidat la contrasenya?",
+      "submit": "Inicia la sessió",
+      "submitting": "Iniciant la sessió…",
+      "newUser": "Encara no coneixes RASTRO?",
+      "createAccount": "Crea un compte gratuït",
+      "requiredContext": "Cal iniciar la sessió",
+      "errors": {
+        "invalid": "Revisa el correu electrònic i la contrasenya.",
+        "request": "No s'ha pogut completar la sol·licitud d'inici de sessió.",
+        "network": "No s'ha pogut connectar amb RASTRO. Revisa la connexió i torna-ho a provar.",
+        "INVALID_REQUEST": "La sol·licitud d'inici de sessió no és vàlida.",
+        "AUTHENTICATION_FAILED": "El correu electrònic o la contrasenya no són correctes."
+      },
+      "context": {
+        "lost": "Inicia la sessió per publicar un avís d'una mascota perduda. En entrar, tornaràs al punt on eres.",
+        "found": "Inicia la sessió per publicar un avís d'una mascota trobada. En entrar, tornaràs al punt on eres.",
+        "reports": "Inicia la sessió per veure els teus avisos. En entrar, tornaràs al punt on eres.",
+        "profile": "Inicia la sessió per gestionar el perfil. En entrar, tornaràs al punt on eres.",
+        "admin": "Inicia la sessió per accedir al panell d'administració. En entrar, tornaràs al punt on eres."
+      }
+    },
+    "register": {
+      "eyebrow": "Suma't a la comunitat",
+      "title": "Converteix-te en el seu heroi",
+      "description": "És gratuït. Rep avisos de mascotes properes i ajuda-les a tornar a casa.",
+      "name": "Nom",
+      "lastName": "Cognom",
+      "email": "Correu electrònic",
+      "phone": "Telèfon (opcional)",
+      "password": "Contrasenya",
+      "confirmPassword": "Confirma la contrasenya",
+      "passwordHint": "Com a mínim 5 caràcters",
+      "repeatPassword": "Repeteix la contrasenya",
+      "submit": "Crea un compte",
+      "submitting": "Creant el compte…",
+      "existingUser": "Ja tens un compte?",
+      "login": "Inicia la sessió",
+      "success": "El compte s'ha creat correctament.",
+      "successDescription": "Inicia la sessió per continuar.",
+      "errors": {
+        "invalid": "La sol·licitud de registre no és vàlida.",
+        "duplicate": "Aquest correu electrònic ja està registrat.",
+        "emailAlert": "Revisa el camp del correu electrònic.",
+        "network": "No s'ha pogut connectar amb RASTRO. Revisa la connexió i torna-ho a provar.",
+        "request": "No s'ha pogut completar la sol·licitud de registre."
+      },
+      "validation": {
+        "nameLength": "{{field}} ha de tenir entre 3 i 10 caràcters.",
+        "phoneLength": "El telèfon pot tenir com a màxim 20 caràcters.",
+        "emailLength": "El correu electrònic pot tenir com a màxim 150 caràcters.",
+        "emailInvalid": "Introdueix una adreça electrònica vàlida.",
+        "passwordLength": "La contrasenya ha de tenir com a mínim 5 caràcters.",
+        "passwordLetter": "La contrasenya ha d'incloure com a mínim una lletra ASCII.",
+        "passwordDigit": "La contrasenya ha d'incloure com a mínim un dígit ASCII.",
+        "passwordBytes": "La contrasenya pot ocupar com a màxim 72 bytes UTF-8.",
+        "confirmPassword": "Confirma la contrasenya.",
+        "passwordMismatch": "Les contrasenyes no coincideixen."
+      }
+    },
+    "password": {
+      "show": "Mostra la contrasenya",
+      "hide": "Amaga la contrasenya"
+    }
   }
 }

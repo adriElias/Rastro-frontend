@@ -204,7 +204,7 @@ describe("LoginForm", () => {
     ],
     [
       new LoginApiError("AUTHENTICATION_FAILED", "Authentication failed.", 401),
-      "Authentication failed.",
+      "Email or password is incorrect.",
     ],
     [
       new LoginApiError("NETWORK_ERROR", "Unable to connect to RASTRO.", undefined),
@@ -240,7 +240,7 @@ describe("LoginForm", () => {
     });
     fireEvent.submit(container.querySelector("form")!);
 
-    expect(await content.findByRole("alert")).toHaveTextContent("Authentication failed.");
+    expect(await content.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
     expect(content.getByTestId("auth-state")).toHaveTextContent("token-present");
   });
 

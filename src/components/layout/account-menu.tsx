@@ -3,11 +3,13 @@ import { LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export function AccountMenu({ className, label }: { className?: string; label?: string }) {
   const { hasAccessToken, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [openFor, setOpenFor] = useState<string | null>(null);
   const menuKey = `${hasAccessToken}:${location.pathname}`;
   const open = openFor === menuKey;
@@ -22,7 +24,7 @@ export function AccountMenu({ className, label }: { className?: string; label?: 
     <div className={cn("relative", className)}>
       <button
         type="button"
-        aria-label="Account"
+        aria-label={t("account.button")}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpenFor(open ? null : menuKey)}
@@ -34,28 +36,28 @@ export function AccountMenu({ className, label }: { className?: string; label?: 
       {open ? (
         <div
           role="menu"
-          aria-label="Account actions"
+          aria-label={t("account.actions")}
           className={cn("absolute right-0 top-full z-[1200] mt-2 min-w-48 rounded-2xl border border-border bg-card p-2 shadow-lg", label && "bottom-full top-auto mb-2 mt-0")}
         >
           {hasAccessToken ? (
             <>
               <Link role="menuitem" to="/profile" onClick={() => setOpenFor(null)} className={itemClass}>
-                My profile
+                {t("account.profile")}
               </Link>
               <Link role="menuitem" to="/my-reports" onClick={() => setOpenFor(null)} className={itemClass}>
-                My reports
+                {t("account.reports")}
               </Link>
               <button role="menuitem" type="button" onClick={handleLogout} className={itemClass}>
-                <LogOut className="size-4" aria-hidden="true" />Log out
+                <LogOut className="size-4" aria-hidden="true" />{t("account.logout")}
               </button>
             </>
           ) : (
             <>
               <Link role="menuitem" to="/login" onClick={() => setOpenFor(null)} className={itemClass}>
-                Log in
+                {t("account.login")}
               </Link>
               <Link role="menuitem" to="/register" onClick={() => setOpenFor(null)} className={itemClass}>
-                Create account
+                {t("account.create")}
               </Link>
             </>
           )}

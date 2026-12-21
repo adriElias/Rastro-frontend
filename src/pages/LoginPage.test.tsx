@@ -168,7 +168,7 @@ describe("LoginPage return navigation", () => {
 
     submitValidCredentials(container);
 
-    expect(await content.findByRole("alert")).toHaveTextContent("Authentication failed.");
+    expect(await content.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
     expect(content.getByTestId("current-path")).toHaveTextContent("/login");
   });
 });

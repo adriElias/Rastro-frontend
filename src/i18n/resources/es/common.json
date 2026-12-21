@@ -1,11 +1,142 @@
 {
+  "status": {
+    "loading": "Cargando…",
+    "retry": "Intentar de nuevo"
+  },
   "language": {
+    "select": "Seleccionar idioma",
     "english": "English",
     "spanish": "Español",
     "catalan": "Català"
   },
-  "status": {
-    "loading": "Cargando…",
-    "retry": "Intentar de nuevo"
+  "navigation": {
+    "main": "Principal",
+    "mobile": "Móvil",
+    "home": "Inicio",
+    "lost": "Perdidos",
+    "found": "Encontrados",
+    "map": "Mapa",
+    "myReports": "Mis reportes",
+    "browse": "Explorar",
+    "report": "Publicar",
+    "me": "Mi cuenta",
+    "administration": "Administración",
+    "adminShort": "Admin",
+    "createReport": "Crear aviso",
+    "notificationsUnread": "Notificaciones, {{count}} sin leer"
+  },
+  "account": {
+    "button": "Cuenta",
+    "actions": "Acciones de la cuenta",
+    "profile": "Mi perfil",
+    "reports": "Mis reportes",
+    "logout": "Cerrar sesión",
+    "login": "Iniciar sesión",
+    "create": "Crear cuenta"
+  },
+  "footer": {
+    "explore": "Explorar",
+    "act": "Participa",
+    "account": "Cuenta",
+    "lostAnimals": "Animales perdidos",
+    "foundAnimals": "Animales encontrados",
+    "map": "Mapa comunitario",
+    "reportLost": "Avisar de una mascota perdida",
+    "reportFound": "Avisar de una mascota encontrada",
+    "reports": "Mis reportes",
+    "login": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "admin": "Panel de administración",
+    "description": "Una red vecinal que ayuda a las mascotas perdidas a volver a casa. Hecha con cariño en Madrid.",
+    "madeWithPrefix": "Hecho con",
+    "madeWith": "por cada mascota que espera volver a casa."
+  },
+  "admin": {
+    "label": "Administración",
+    "panel": "Panel de administración",
+    "navigation": "Administración",
+    "dashboard": "Resumen",
+    "users": "Gestión de usuarios",
+    "moderation": "Moderación de avisos",
+    "comingSoon": "Próximamente",
+    "moderationComingSoon": "La moderación de avisos estará disponible próximamente"
+  },
+  "shared": {
+    "seeAll": "Ver todos"
+  },
+  "auth": {
+    "imageAlt": "Una persona sonriente abraza a su perro al aire libre",
+    "communityStat": "{{count}} mascotas reunidas con sus familias en Madrid",
+    "testimonial": "«Todo el vecindario buscó a Bruno. Tres días después, estaba en casa.»",
+    "testimonialAuthor": "Lucía F. · Miembro de RASTRO desde 2024",
+    "login": {
+      "eyebrow": "Qué bueno tenerte de vuelta",
+      "title": "Qué bueno verte de nuevo",
+      "description": "Inicia sesión para seguir tus avisos y ayudar a las mascotas de tu zona.",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "forgotPassword": "¿Olvidaste la contraseña?",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión…",
+      "newUser": "¿Todavía no conoces RASTRO?",
+      "createAccount": "Crea una cuenta gratis",
+      "requiredContext": "Inicio de sesión necesario",
+      "errors": {
+        "invalid": "Revisa el correo electrónico y la contraseña.",
+        "request": "No se pudo completar la solicitud de inicio de sesión.",
+        "network": "No se pudo conectar con RASTRO. Revisa tu conexión e inténtalo de nuevo.",
+        "INVALID_REQUEST": "La solicitud de inicio de sesión no es válida.",
+        "AUTHENTICATION_FAILED": "El correo electrónico o la contraseña no son correctos."
+      },
+      "context": {
+        "lost": "Inicia sesión para publicar un aviso de mascota perdida. Al entrar, volverás al punto en que estabas.",
+        "found": "Inicia sesión para publicar un aviso de mascota encontrada. Al entrar, volverás al punto en que estabas.",
+        "reports": "Inicia sesión para ver tus avisos. Al entrar, volverás al punto en que estabas.",
+        "profile": "Inicia sesión para gestionar tu perfil. Al entrar, volverás al punto en que estabas.",
+        "admin": "Inicia sesión para acceder al panel de administración. Al entrar, volverás al punto en que estabas."
+      }
+    },
+    "register": {
+      "eyebrow": "Súmate a la comunidad",
+      "title": "Conviértete en su héroe",
+      "description": "Es gratis. Recibe avisos de mascotas cercanas y ayúdalas a volver a casa.",
+      "name": "Nombre",
+      "lastName": "Apellido",
+      "email": "Correo electrónico",
+      "phone": "Teléfono (opcional)",
+      "password": "Contraseña",
+      "confirmPassword": "Confirma la contraseña",
+      "passwordHint": "Al menos 5 caracteres",
+      "repeatPassword": "Repite la contraseña",
+      "submit": "Crear cuenta",
+      "submitting": "Creando tu cuenta…",
+      "existingUser": "¿Ya tienes una cuenta?",
+      "login": "Iniciar sesión",
+      "success": "La cuenta se creó correctamente.",
+      "successDescription": "Inicia sesión para continuar.",
+      "errors": {
+        "invalid": "La solicitud de registro no es válida.",
+        "duplicate": "Este correo electrónico ya está registrado.",
+        "emailAlert": "Revisa el campo del correo electrónico.",
+        "network": "No se pudo conectar con RASTRO. Revisa tu conexión e inténtalo de nuevo.",
+        "request": "No se pudo completar la solicitud de registro."
+      },
+      "validation": {
+        "nameLength": "{{field}} debe tener entre 3 y 10 caracteres.",
+        "phoneLength": "El teléfono debe tener como máximo 20 caracteres.",
+        "emailLength": "El correo electrónico puede tener como máximo 150 caracteres.",
+        "emailInvalid": "Introduce un correo electrónico válido.",
+        "passwordLength": "La contraseña debe tener al menos 5 caracteres.",
+        "passwordLetter": "La contraseña debe incluir al menos una letra ASCII.",
+        "passwordDigit": "La contraseña debe incluir al menos un número ASCII.",
+        "passwordBytes": "La contraseña puede ocupar como máximo 72 bytes UTF-8.",
+        "confirmPassword": "Confirma la contraseña.",
+        "passwordMismatch": "Las contraseñas no coinciden."
+      }
+    },
+    "password": {
+      "show": "Mostrar contraseña",
+      "hide": "Ocultar contraseña"
+    }
   }
 }

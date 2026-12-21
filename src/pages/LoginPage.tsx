@@ -3,16 +3,15 @@ import { LockKeyhole } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { LoginForm } from "@/components/auth/login-form";
+import { useTranslation } from "react-i18next";
 
 type ReturnRoute = "/" | "/report/lost" | "/report/found" | "/my-reports" | "/profile" | `/admin${string}`;
 
-const reportLoginMessages: Record<Exclude<ReturnRoute, "/">, string> = {
-  "/report/lost":
-    "Log in to create a lost pet report. You'll continue where you left off after logging in.",
-  "/report/found":
-    "Log in to create a found pet report. You'll continue where you left off after logging in.",
-  "/my-reports": "Log in to view your reports. You'll continue where you left off after logging in.",
-  "/profile": "Log in to manage your profile. You'll continue where you left off after logging in.",
+const reportLoginMessages: Partial<Record<Exclude<ReturnRoute, "/">, string>> = {
+  "/report/lost": "auth.login.context.lost",
+  "/report/found": "auth.login.context.found",
+  "/my-reports": "auth.login.context.reports",
+  "/profile": "auth.login.context.profile",
 };
 
 function getReturnTo(state: unknown): ReturnRoute | undefined {
@@ -32,19 +31,19 @@ export function LoginPage() {
   const { hasAccessToken } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const returnTo = getReturnTo(location.state);
   const contextMessage = returnTo && returnTo !== "/"
-    ? reportLoginMessages[returnTo as Exclude<ReturnRoute, "/">]
-      ?? "Log in to access the administration panel. You'll continue where you left off after logging in."
+    ? t(reportLoginMessages[returnTo as Exclude<ReturnRoute, "/">] ?? "auth.login.context.admin")
     : undefined;
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Log in · RASTRO";
+    document.title = `${t("auth.login.submit")} · RASTRO`;
     return () => {
       document.title = previousTitle;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (hasAccessToken && returnTo) {
@@ -56,7 +55,7 @@ export function LoginPage() {
     <>
       {contextMessage ? (
         <aside
-          aria-label="Login required"
+          aria-label={t("auth.login.requiredContext")}
           className="mb-6 flex items-start gap-3 rounded-2xl border border-border bg-accent px-4 py-4"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
